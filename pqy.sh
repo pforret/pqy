@@ -269,8 +269,8 @@ function pqy_fields() {
 function pqy_ssh_key_verdict() {
   # pqy_ssh_key_verdict <bits> <TYPE> -> "flag<FS>finding<FS>fix<FS>sources"
   local bits="$1" type="$2"
-  local fix384="also authorize a non-256-bit-curve key on your servers: ssh-keygen -t ecdsa -b 384 (or -t rsa -b 4096)"
-  local replace="ssh-keygen -t rsa -b 4096, then remove this key from all authorized_keys"
+  local fix384="also authorize a non-256-bit-curve key on your servers: \`ssh-keygen -t ecdsa -b 384\` (or \`ssh-keygen -t rsa -b 4096\`)"
+  local replace="\`ssh-keygen -t rsa -b 4096\`, then remove this key from all \`authorized_keys\`"
   case "$type" in
   ED25519 | ED25519-SK)
     pqy_fields amber "256-bit curve (Ed25519): flagged by the NSA inventory list; no public attack is known" "keep it for now, but $fix384" "nsa-pp-26-4956,valsorda-nsa"
@@ -286,7 +286,7 @@ function pqy_ssh_key_verdict() {
     if ((bits >= 3072)); then
       pqy_fields green "RSA-$bits: the NSA advisory names RSA-3072 (or P-384) as the base size for roots of trust; still quantum-vulnerable, deprecated by NIST after 2030. Caveat: Cloudflare's CEO said to assume RSA is affected too (unconfirmed, no key size named)" "" "nsa-pp-26-4956,nist-ir-8547,gizmodo-prince"
     elif ((bits >= 2048)); then
-      pqy_fields amber "RSA-$bits: the NSA advisory allows 2048 bits only for legacy support; 3072 recommended" "ssh-keygen -t rsa -b 4096" "nsa-pp-26-4956,nist-ir-8547"
+      pqy_fields amber "RSA-$bits: the NSA advisory allows 2048 bits only for legacy support; 3072 recommended" "\`ssh-keygen -t rsa -b 4096\`" "nsa-pp-26-4956,nist-ir-8547"
     else
       pqy_fields red "RSA-$bits: too short to be safe" "$replace" "valsorda-nsa"
     fi
@@ -326,7 +326,7 @@ function audit_ssh_keys() {
   elif ((strong == 1)); then
     pqy_row green "$section" "key set" "you have at least one key that is not a 256-bit curve, so you can drop Ed25519/P-256 quickly if needed" "" "valsorda-nsa"
   else
-    pqy_row amber "$section" "key set" "all your keys are 256-bit curves; if those turn out to be weak you have no fallback key" "ssh-keygen -t ecdsa -b 384 -f ~/.ssh/id_ecdsa384, then add it to your servers' authorized_keys" "nsa-pp-26-4956,valsorda-nsa"
+    pqy_row amber "$section" "key set" "all your keys are 256-bit curves; if those turn out to be weak you have no fallback key" "\`ssh-keygen -t ecdsa -b 384 -f ~/.ssh/id_ecdsa384\`, then add it to your servers' \`authorized_keys\`" "nsa-pp-26-4956,valsorda-nsa"
   fi
 }
 
@@ -339,7 +339,7 @@ function audit_ssh_kex() {
   if grep -q '^mlkem768x25519-sha256$' <<<"$kex_list"; then
     pqy_row green "$section" "ssh client ($version)" "supports mlkem768x25519-sha256, the hybrid post-quantum key exchange (default since OpenSSH 10.0); this protects sessions against record-now-decrypt-later" "" "openssh-10,openssh-pq"
   elif grep -q '^sntrup761x25519-sha512' <<<"$kex_list"; then
-    pqy_row green "$section" "ssh client ($version)" "supports sntrup761x25519-sha512, a hybrid post-quantum key exchange" "upgrade to OpenSSH 10+ for mlkem768x25519-sha256" "openssh-pq"
+    pqy_row green "$section" "ssh client ($version)" "supports sntrup761x25519-sha512, a hybrid post-quantum key exchange" "upgrade to OpenSSH 10+ for \`mlkem768x25519-sha256\`" "openssh-pq"
   else
     pqy_row red "$section" "ssh client ($version)" "no post-quantum key exchange available: recorded sessions could be decrypted later" "upgrade OpenSSH to 10.0 or newer" "openssh-10,openssh-pq"
   fi
@@ -383,7 +383,7 @@ function audit_ssh_config() {
       ;;
     kexdrop)
       issues=1
-      pqy_row red "$section" "Host $host" "\`$line\` removes the post-quantum key exchange for this host" "drop this KexAlgorithms line, or put mlkem768x25519-sha256 first" "openssh-10,openssh-pq"
+      pqy_row red "$section" "Host $host" "\`$line\` removes the post-quantum key exchange for this host" "drop this \`KexAlgorithms\` line, or put \`mlkem768x25519-sha256\` first" "openssh-10,openssh-pq"
       ;;
     include)
       pqy_row amber "$section" "Host $host" "\`$line\`: included files are not checked by pqy" "" "openssh-pq"
@@ -416,11 +416,11 @@ function audit_sshd() {
       if [[ "$val" =~ ^[+^] ]] || { [[ ! "$val" =~ ^- ]] && [[ "$val" =~ mlkem|sntrup ]]; }; then
         pqy_row green "$section" "$config" "\`$kexline\` keeps a post-quantum key exchange" "" "openssh-10,openssh-pq"
       else
-        pqy_row red "$section" "$config" "\`$kexline\` removes the post-quantum key exchange" "add mlkem768x25519-sha256 (OpenSSH 9.9+) or sntrup761x25519-sha512 to KexAlgorithms" "openssh-10,openssh-pq"
+        pqy_row red "$section" "$config" "\`$kexline\` removes the post-quantum key exchange" "add \`mlkem768x25519-sha256\` (OpenSSH 9.9+) or \`sntrup761x25519-sha512\` to \`KexAlgorithms\`" "openssh-10,openssh-pq"
       fi
     fi
   else
-    pqy_row amber "$section" "$config" "not readable without root: run with sudo for details" "sudo sshd -T | grep -E '^(kexalgorithms|hostkey)'" "nsa-pp-26-4956,openssh-pq"
+    pqy_row amber "$section" "$config" "not readable without root: run with sudo for details" "\`sudo sshd -T | grep -E '^(kexalgorithms|hostkey)'\`" "nsa-pp-26-4956,openssh-pq"
   fi
   local pub info bits type verdict flag finding fix srcs
   for pub in "$keydir"/ssh_host_*_key.pub; do
@@ -431,7 +431,7 @@ function audit_sshd() {
     type=$(cut -f2 <<<"$info")
     verdict=$(pqy_ssh_key_verdict "$bits" "$type")
     IFS="$PQY_FS" read -r flag finding fix srcs <<<"$verdict"
-    [[ "$flag" == "amber" ]] && fix="keep it, and make sure an RSA-3072+ or ECDSA P-384 host key is also offered (ssh-keygen -A creates the defaults)"
+    [[ "$flag" == "amber" ]] && fix="keep it, and make sure an RSA-3072+ or ECDSA P-384 host key is also offered (\`ssh-keygen -A\` creates the defaults)"
     pqy_row "$flag" "$section" "host key $(basename "$pub") ($type $bits)" "$finding" "$fix" "$srcs"
   done
   return 0
@@ -518,7 +518,7 @@ function audit_nginx_conf() {
   local text
   text=$(pqy_conf_text "$conf" "$(dirname "$conf")")
   if [[ -z "$text" ]]; then
-    pqy_row amber "$section" "$conf" "config not readable: run with sudo for details" "sudo nginx -T | grep -E 'ssl_(ecdh_curve|protocols)'" "chrome-p256"
+    pqy_row amber "$section" "$conf" "config not readable: run with sudo for details" "\`sudo nginx -T | grep -E 'ssl_(ecdh_curve|protocols)'\`" "chrome-p256"
     return 0
   fi
   if ! grep -qE '^[^#]*ssl_certificate[[:space:]]' <<<"$text"; then
@@ -532,15 +532,15 @@ function audit_nginx_conf() {
     if [[ "$curve" =~ X25519MLKEM768 ]]; then
       pqy_row green "$section" "ssl_ecdh_curve" "\`$curve\` offers the hybrid post-quantum group" "" "openssl-35,chrome-p256"
     else
-      pqy_row amber "$section" "ssl_ecdh_curve" "\`$curve\` has no post-quantum group" "ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;  (needs OpenSSL 3.5+)" "openssl-35,chrome-p256"
+      pqy_row amber "$section" "ssl_ecdh_curve" "\`$curve\` has no post-quantum group" "\`ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;\` (needs OpenSSL 3.5+)" "openssl-35,chrome-p256"
     fi
   elif pqy_openssl_has_mlkem "$ossl"; then
     pqy_row green "$section" "ssl_ecdh_curve" "not set: the OpenSSL defaults ($ossl) offer X25519MLKEM768" "" "openssl-35,chrome-p256"
   else
-    pqy_row amber "$section" "ssl_ecdh_curve" "not set, and nginx is built with ${ossl:-an unknown OpenSSL}: no post-quantum key exchange" "rebuild/upgrade nginx against OpenSSL 3.5+, then ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;" "openssl-35,chrome-p256"
+    pqy_row amber "$section" "ssl_ecdh_curve" "not set, and nginx is built with ${ossl:-an unknown OpenSSL}: no post-quantum key exchange" "rebuild/upgrade nginx against OpenSSL 3.5+, then \`ssl_ecdh_curve X25519MLKEM768:X25519:secp384r1;\`" "openssl-35,chrome-p256"
   fi
   if [[ -n "$protos" ]] && [[ ! "$protos" =~ TLSv1\.3 ]]; then
-    pqy_row amber "$section" "ssl_protocols" "\`$protos\` lacks TLSv1.3, which post-quantum key exchange needs" "ssl_protocols TLSv1.2 TLSv1.3;" "openssl-35,chrome-p256"
+    pqy_row amber "$section" "ssl_protocols" "\`$protos\` lacks TLSv1.3, which post-quantum key exchange needs" "\`ssl_protocols TLSv1.2 TLSv1.3;\`" "openssl-35,chrome-p256"
   fi
   return 0
 }
@@ -577,19 +577,19 @@ function audit_apache_conf() {
     if [[ "$curve" =~ X25519MLKEM768 ]]; then
       pqy_row green "$section" "SSLOpenSSLConfCmd Curves" "\`$curve\` offers the hybrid post-quantum group" "" "openssl-35,chrome-p256"
     else
-      pqy_row amber "$section" "SSLOpenSSLConfCmd Curves" "\`$curve\` has no post-quantum group" "SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:secp384r1  (needs OpenSSL 3.5+)" "openssl-35,chrome-p256"
+      pqy_row amber "$section" "SSLOpenSSLConfCmd Curves" "\`$curve\` has no post-quantum group" "\`SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:secp384r1\` (needs OpenSSL 3.5+)" "openssl-35,chrome-p256"
     fi
   elif pqy_openssl_has_mlkem "$ossl"; then
     pqy_row green "$section" "curves" "not set: the OpenSSL defaults ($ossl, assumed to be the one mod_ssl uses) offer X25519MLKEM768" "" "openssl-35,chrome-p256"
   else
-    pqy_row amber "$section" "curves" "not set, and OpenSSL is ${ossl:-unknown}: no post-quantum key exchange" "upgrade to OpenSSL 3.5+, then SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:secp384r1" "openssl-35,chrome-p256"
+    pqy_row amber "$section" "curves" "not set, and OpenSSL is ${ossl:-unknown}: no post-quantum key exchange" "upgrade to OpenSSL 3.5+, then \`SSLOpenSSLConfCmd Curves X25519MLKEM768:X25519:secp384r1\`" "openssl-35,chrome-p256"
   fi
   # TLSv1.3 is enabled by "TLSv1.3", "+TLSv1.3", "all" or "+all" ("-all" disables everything)
   local has13=0
   [[ "$protos" =~ (^|[[:space:]+])(TLSv1\.3|all)([[:space:]]|$) ]] && has13=1
   [[ "$protos" =~ -TLSv1\.3 ]] && has13=0
   if [[ -n "$protos" ]] && ((has13 == 0)); then
-    pqy_row amber "$section" "SSLProtocol" "\`$protos\` lacks TLSv1.3, which post-quantum key exchange needs" "SSLProtocol -all +TLSv1.2 +TLSv1.3" "openssl-35,chrome-p256"
+    pqy_row amber "$section" "SSLProtocol" "\`$protos\` lacks TLSv1.3, which post-quantum key exchange needs" "\`SSLProtocol -all +TLSv1.2 +TLSv1.3\`" "openssl-35,chrome-p256"
   fi
   return 0
 }
@@ -622,11 +622,11 @@ function audit_certbot() {
   local section="Let's Encrypt / certbot"
   if [[ ! -d "$dir" ]]; then
     command -v certbot >/dev/null 2>&1 || return 0
-    pqy_row amber "$section" "$dir" "certbot is installed but $dir does not exist (or needs root)" "sudo ls $dir" "chrome-p256"
+    pqy_row amber "$section" "$dir" "certbot is installed but $dir does not exist (or needs root)" "\`sudo ls $dir\`" "chrome-p256"
     return 0
   fi
   if [[ ! -r "$dir" ]]; then
-    pqy_row amber "$section" "$dir" "not readable without root: run with sudo for details" "sudo grep -H -E 'key_type|elliptic_curve' $dir/*.conf" "chrome-p256"
+    pqy_row amber "$section" "$dir" "not readable without root: run with sudo for details" "\`sudo grep -H -E 'key_type|elliptic_curve' $dir/*.conf\`" "chrome-p256"
     return 0
   fi
   pqy_row green "$section" "Let's Encrypt chain" "Let's Encrypt issues from RSA and ECDSA P-384 intermediates under RSA (X1) and P-384 (X2) roots, so Chrome's P-256 CA cutoff does not affect it" "" "le-chains,chrome-p256"
@@ -639,14 +639,14 @@ function audit_certbot() {
     size=$(awk -F'[ =]+' '$1=="rsa_key_size"{print $2}' "$conf")
     if [[ "$ktype" == "rsa" ]]; then
       if [[ -n "$size" ]] && ((size < 2048)); then
-        pqy_row red "$section" "$name" "RSA-$size leaf key: too short" "certbot renew --cert-name $name --key-type rsa --rsa-key-size 3072 --force-renewal" "valsorda-nsa"
+        pqy_row red "$section" "$name" "RSA-$size leaf key: too short" "\`certbot renew --cert-name $name --key-type rsa --rsa-key-size 3072 --force-renewal\`" "valsorda-nsa"
       else
         pqy_row green "$section" "$name" "RSA-${size:-2048} leaf key: not named in the advisory. Caveat: Cloudflare's CEO said to assume RSA is affected too (unconfirmed, no key size named)" "" "valsorda-nsa,chrome-p256,gizmodo-prince"
       fi
     elif [[ "$curve" == "secp384r1" || "$curve" == "secp521r1" ]]; then
       pqy_row green "$section" "$name" "ECDSA $curve leaf key: kept by the NSA list" "" "nsa-pp-26-4956,chrome-p256"
     else
-      pqy_row amber "$section" "$name" "ECDSA ${curve:-secp256r1 (default)} leaf key: P-256 is flagged; Google also recommends moving server keys off P-256 (the leaf is not what Chrome blocks)" "certbot renew --cert-name $name --key-type ecdsa --elliptic-curve secp384r1 --force-renewal" "chrome-p256,nsa-pp-26-4956"
+      pqy_row amber "$section" "$name" "ECDSA ${curve:-secp256r1 (default)} leaf key: P-256 is flagged; Google also recommends moving server keys off P-256 (the leaf is not what Chrome blocks)" "\`certbot renew --cert-name $name --key-type ecdsa --elliptic-curve secp384r1 --force-renewal\`" "chrome-p256,nsa-pp-26-4956"
     fi
   done
   return 0
@@ -709,7 +709,7 @@ function audit_tls_chain() {
   leafkey=$(pqy_cert_key "$leaf")
   leafend=$(pqy_cert_enddate "$leaf")
   if [[ "$leafkey" == "P-256" ]]; then
-    pqy_row amber "$section" "leaf $(pqy_cert_cn "$leaf") ($leafkey, expires $leafend)" "P-256 server key: not blocked by Chrome (only CA keys are), but Google recommends moving server keys off P-256" "reissue with a P-384 or RSA key (certbot: --key-type ecdsa --elliptic-curve secp384r1)" "chrome-p256,nsa-pp-26-4956"
+    pqy_row amber "$section" "leaf $(pqy_cert_cn "$leaf") ($leafkey, expires $leafend)" "P-256 server key: not blocked by Chrome (only CA keys are), but Google recommends moving server keys off P-256" "reissue with a P-384 or RSA key (certbot: \`--key-type ecdsa --elliptic-curve secp384r1\`)" "chrome-p256,nsa-pp-26-4956"
   else
     pqy_row green "$section" "leaf $(pqy_cert_cn "$leaf") ($leafkey, expires $leafend)" "server key is not a 256-bit curve" "" "chrome-p256"
   fi
@@ -721,7 +721,7 @@ function audit_tls_chain() {
     [[ "$key" == "P-256" ]] && bad="$bad${bad:+, }$(pqy_cert_cn "$ca")"
   done
   if ((${#certs[@]} < 2)); then
-    pqy_row amber "$section" "CA chain" "the server sends no intermediate certificates, so pqy cannot check the CA keys" "serve the full chain (fullchain.pem)" "chrome-p256"
+    pqy_row amber "$section" "CA chain" "the server sends no intermediate certificates, so pqy cannot check the CA keys" "serve the full chain (\`fullchain.pem\`)" "chrome-p256"
   elif [[ -n "$bad" ]]; then
     local when="Chrome will reject this site from $PQY_CHROME_CUTOFF"
     [[ "$leafend" > "$PQY_CHROME_CUTOFF" ]] && when="$when, and this certificate is still valid then ($leafend)"
@@ -747,7 +747,7 @@ function audit_tls_domain() {
   audit_tls_chain "$chain" "$domain"
   out=$(pqy_timeout 15 openssl s_client -connect "$host:$port" -servername "$host" -groups X25519MLKEM768 -brief </dev/null 2>&1)
   if grep -qiE 'unknown group|failed.*groups|SSL_CONF_cmd|unknown option' <<<"$out"; then
-    pqy_row amber "$section" "key exchange" "cannot probe: the local openssl ($(openssl version)) does not support X25519MLKEM768" "run pqy with OpenSSL 3.5+ on the PATH" "openssl-35,chrome-p256"
+    pqy_row amber "$section" "key exchange" "cannot probe: the local openssl ($(openssl version)) does not support X25519MLKEM768" "run \`pqy\` with OpenSSL 3.5+ on the PATH" "openssl-35,chrome-p256"
   elif grep -qE 'X25519MLKEM768' <<<"$out"; then
     pqy_row green "$section" "key exchange" "server negotiates X25519MLKEM768 (hybrid post-quantum)" "" "openssl-35,chrome-p256"
   else
@@ -759,6 +759,22 @@ function audit_tls_domain() {
 
 function pqy_md_escape() {
   echo "${1//|/\\|}"
+}
+
+function pqy_section_emoji() {
+  # pqy_section_emoji <section name> -> emoji for the report heading
+  case "$1" in
+  "SSH client keys") echo "🔑" ;;
+  "SSH key exchange") echo "🤝" ;;
+  "SSH client config") echo "⚙️" ;;
+  "SSH server") echo "🖥️" ;;
+  "SSH remote hosts") echo "📡" ;;
+  "OpenSSL") echo "🔐" ;;
+  "nginx" | "apache") echo "🌐" ;;
+  "Let's Encrypt / certbot") echo "📜" ;;
+  TLS*) echo "🔒" ;;
+  *) echo "🔎" ;;
+  esac
 }
 
 function pqy_write_report() {
@@ -801,31 +817,31 @@ function pqy_write_report() {
   }
 
   {
-    echo "# Post-quantum safety report: $(hostname -s 2>/dev/null || hostname)"
+    echo "# 🛡️ Post-quantum safety report: $(hostname -s 2>/dev/null || hostname)"
     echo ""
-    echo "- **Date:** $(date +%Y-%m-%d)"
-    echo "- **System:** $(uname -sr), $(ssh -V 2>&1 | head -1)"
-    echo "- **Generated by:** $script_prefix $script_version ($script_basename)"
-    echo "- **Sources last checked:** ${newest:-unknown}$stale"
+    echo "- 📅 **Date:** $(date +%Y-%m-%d)"
+    echo "- 💻 **System:** $(uname -sr), $(ssh -V 2>&1 | head -1)"
+    echo "- 🛠️ **Generated by:** \`$script_prefix\` $script_version ($script_basename)"
+    echo "- 📚 **Sources last checked:** ${newest:-unknown}$stale"
     echo ""
-    echo "**Summary:** $n_green 🟢 fine · $n_amber 🟡 flagged / weaker than recommended · $n_red 🔴 broken now or by a hard deadline"
+    echo "📊 **Summary:** $n_green 🟢 fine · $n_amber 🟡 flagged / weaker than recommended · $n_red 🔴 broken now or by a hard deadline"
     echo ""
-    echo "## Background"
+    echo "## 📰 Background"
     echo ""
-    echo "On 2026-12-02 the White House cyber office (ONCD), the NSA and CISA said American AI companies had disclosed discoveries that \"impact the security of some cryptography currently in use\", but \"do not present an immediate and widespread threat\"; no algorithm was named$(_cite cisa-joint)."
-    echo "In December 2026 the NSA told national security systems to speed up the move to post-quantum cryptography, and to flag every elliptic curve other than P-384/P-521 for ECDH or ECDSA, and EdDSA$(_cite nsa-pp-26-4956,cso-nsa)."
-    echo "On 2026-12-02 nine companies (Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Oracle) backed that guidance and urged organizations to move to NIST's post-quantum standards \"as soon as possible\", without setting a deadline$(_cite pq-joint-statement)."
-    echo "NIST deprecates all quantum-vulnerable signatures and key exchange (RSA, ECDSA, EdDSA, DH) after 2030 and disallows them after 2035$(_cite nist-ir-8547)."
-    echo "On 2026-12-03 Google announced that Chrome will stop trusting CA keys using ECDSA P-256 from $PQY_CHROME_CUTOFF$(_cite chrome-p256,ctlogs-p256)."
-    echo "Anthropic and OpenAI said their unreleased models found weaknesses in \"some of the cryptography that protects the internet\", without naming an algorithm$(_cite ai-labs-joint)."
-    echo "**RSA caveat:** on 2026-12-02 Cloudflare's CEO said he had been briefed and told people to \"assume anything that uses RSA or Elliptic Curve cryptography\" is affected, without naming a key size, curve or source; press reports say the findings do not compromise RSA-2048$(_cite gizmodo-prince,ai-labs-joint). Until something is published, pqy keeps RSA-3072+ and P-384 as 🟢 fallbacks: read them as the least-bad classical choice, not as safe for the long term. Only the post-quantum key exchange (ML-KEM) is out of scope of these warnings."
-    echo "No public break of P-256 or Curve25519 has been demonstrated; the 🟡 flags below follow the NSA list, not a known attack$(_cite bitsight-p256,valsorda-nsa)."
+    echo "- 🏛️ On 2026-12-02 the White House cyber office (ONCD), the NSA and CISA said American AI companies had disclosed discoveries that \"impact the security of some cryptography currently in use\", but \"do not present an immediate and widespread threat\"; no algorithm was named$(_cite cisa-joint)."
+    echo "- 🇺🇸 In December 2026 the NSA told national security systems to speed up the move to post-quantum cryptography, and to flag every elliptic curve other than P-384/P-521 for ECDH or ECDSA, and EdDSA$(_cite nsa-pp-26-4956,cso-nsa)."
+    echo "- 🤝 On 2026-12-02 nine companies (Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Oracle) backed that guidance and urged organizations to move to NIST's post-quantum standards \"as soon as possible\", without setting a deadline$(_cite pq-joint-statement)."
+    echo "- 📏 NIST deprecates all quantum-vulnerable signatures and key exchange (RSA, ECDSA, EdDSA, DH) after 2030 and disallows them after 2035$(_cite nist-ir-8547)."
+    echo "- 🌐 On 2026-12-03 Google announced that Chrome will stop trusting CA keys using ECDSA P-256 from $PQY_CHROME_CUTOFF$(_cite chrome-p256,ctlogs-p256)."
+    echo "- 🤖 Anthropic and OpenAI said their unreleased models found weaknesses in \"some of the cryptography that protects the internet\", without naming an algorithm$(_cite ai-labs-joint)."
+    echo "- ⚠️ **RSA caveat:** on 2026-12-02 Cloudflare's CEO said he had been briefed and told people to \"assume anything that uses RSA or Elliptic Curve cryptography\" is affected, without naming a key size, curve or source; press reports say the findings do not compromise RSA-2048$(_cite gizmodo-prince,ai-labs-joint). Until something is published, pqy keeps RSA-3072+ and P-384 as 🟢 fallbacks: read them as the least-bad classical choice, not as safe for the long term. Only the post-quantum key exchange (ML-KEM) is out of scope of these warnings."
+    echo "- ✅ No public break of P-256 or Curve25519 has been demonstrated; the 🟡 flags below follow the NSA list, not a known attack$(_cite bitsight-p256,valsorda-nsa)."
     echo ""
     local section flag item finding fix srcs icon
     local sections=()
     mapfile -t sections < <(cut -d"$PQY_FS" -f2 "$rows" | awk '!seen[$0]++')
     for section in "${sections[@]}"; do
-      echo "## $section"
+      echo "## $(pqy_section_emoji "$section") $section"
       echo ""
       echo "| | Item | Finding | Fix |"
       echo "|---|---|---|---|"
@@ -848,13 +864,13 @@ function pqy_write_report() {
   local cited=()
   mapfile -t cited < <(grep -oE '\[\^[a-z0-9-]+\]' "$report" | tr -d '[]^' | awk '!seen[$0]++')
   {
-    echo "## Sources"
+    echo "## 📚 Sources"
     echo ""
     for id in "${cited[@]}"; do
       echo "[^$id]: ${src_pubr[$id]}, \"${src_title[$id]}\" (${src_pub[$id]}), <${src_url[$id]}>"
+      echo ""
     done
-    echo ""
-    echo "_pqy is read-only: it changed nothing on this machine. Fixes are suggestions to review before running._"
+    echo "🔒 _pqy is read-only: it changed nothing on this machine. Fixes are suggestions to review before running._"
   } >>"$report"
 }
 
