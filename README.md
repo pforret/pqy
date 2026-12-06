@@ -1,13 +1,14 @@
 ![bash_unit CI](https://github.com/pforret/pqy/actions/workflows/bash_unit.yml/badge.svg)
 ![Shellcheck CI](https://github.com/pforret/pqy/actions/workflows/shellcheck.yml/badge.svg)
 ![version](https://img.shields.io/badge/version-0.0.2-blue)
+![](assets/unsplash.quantum.jpg)
 
 # pqy: PostQuantumYourself
 
 > Is this machine still safe after the December 2026 cryptography news?
 
 `pqy` audits your SSH keys and config, SSH and TLS key exchange, OpenSSL, nginx, apache and
-certbot, plus any domains and SSH hosts you name. It writes a markdown report. Each finding gets a
+certbot, plus any domains and SSH hosts you name. It writes a .md Markdown report. Each finding gets a
 🟢 / 🟡 / 🔴 flag, a copy-paste fix and dated citations explaining why.
 
 ```bash
