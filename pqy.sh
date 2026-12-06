@@ -73,7 +73,7 @@ option|o|output|markdown report file (default: pqy-<host>-<yyyymmdd>.md)|
 option|d|domains|comma-separated domains to check over TLS (opt-in network)|
 option|s|ssh_hosts|comma-separated SSH hosts to probe for negotiated key exchange (opt-in network)|
 option|S|sources|tab-separated citation table|$script_install_folder/sources.tsv
-choice|1|action|action to perform|audit,ssh,tls,web,git,check,env,install,update
+choice|1|action|action to perform|audit,ssh,tls,web,openssl,git,check,env,install,update
 " -v -e '^#' -e '^\s*$'
 }
 
@@ -91,7 +91,7 @@ function Script:main() {
     #TIP: use «$script_prefix audit» to check everything on this machine and write a markdown report
     #TIP:> $script_prefix audit
     #TIP:> $script_prefix -d example.com,example.org -s myserver audit
-    pqy_run ssh web git tls
+    pqy_run ssh openssl web git tls
     ;;
 
   ssh)
@@ -108,9 +108,15 @@ function Script:main() {
     ;;
 
   web)
-    #TIP: use «$script_prefix web» to check OpenSSL, nginx, apache and certbot
+    #TIP: use «$script_prefix web» to check nginx, apache and certbot (and the OpenSSL they use)
     #TIP:> $script_prefix web
     pqy_run web
+    ;;
+
+  openssl)
+    #TIP: use «$script_prefix openssl» to check only the OpenSSL on the PATH (e.g. on a database server)
+    #TIP:> $script_prefix openssl
+    pqy_run openssl
     ;;
 
   git)
@@ -183,9 +189,12 @@ function pqy_run() {
         audit_ssh_host "$host" >>"$rows"
       done
       ;;
-    web)
-      IO:progress "OpenSSL, nginx, apache, certbot ..."
+    openssl)
+      IO:progress "OpenSSL ..."
       audit_openssl >>"$rows"
+      ;;
+    web)
+      IO:progress "nginx, apache, certbot ..."
       audit_nginx >>"$rows"
       audit_apache >>"$rows"
       audit_certbot >>"$rows"

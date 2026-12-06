@@ -20,7 +20,8 @@ certbot and git (object hash and commit signing key), plus any domains and SSH h
 ./pqy.sh audit                                   # this machine only, no network
 ./pqy.sh -d example.com,shop.example.com audit   # + TLS chain & key exchange of these domains
 ./pqy.sh -s myserver,github.com ssh              # + SSH key exchange negotiated with these hosts
-./pqy.sh -o report.md web                        # only OpenSSL / nginx / apache / certbot
+./pqy.sh -o report.md web                        # only nginx / apache / certbot
+./pqy.sh openssl                                 # only the OpenSSL on the PATH
 ./pqy.sh git                                     # only git: version, object format of this repo, signing key
 ```
 
@@ -74,9 +75,10 @@ pqy [-h] [-Q] [-V] [-f] [-o <output>] [-d <domains>] [-s <ssh_hosts>] [-S <sourc
 
 | Action | What it checks |
 |---|---|
-| `audit` | everything below (`ssh` + `web` + `git` + `tls` when `-d` is given) |
+| `audit` | everything below (`ssh` + `openssl` + `web` + `git` + `tls` when `-d` is given) |
 | `ssh` | SSH user keys, `~/.ssh/config`, client key exchange, `/etc/ssh` server config, and the hosts in `-s` |
-| `web` | OpenSSL (PATH, nginx, apache), nginx/apache TLS groups, certbot certificates |
+| `openssl` | the OpenSSL on the PATH (ML-KEM support); useful on servers without a web server, e.g. a database |
+| `web` | nginx/apache: the OpenSSL they are built with and their TLS groups; certbot certificates |
 | `git` | git version, object format (SHA-1/SHA-256) of the repo in the current folder, commit signing key (`gpg.format`, `user.signingkey`) |
 | `tls` | certificate chain and negotiated key exchange of the domains in `-d` (needs `-d`) |
 | `check` / `env` | show the current option values / print an example `.env` |
@@ -190,8 +192,8 @@ sudo ./pqy.sh -d example.com audit               # or with sudo: then /etc/ssh/s
 ### 🗄️ Backend server (e.g. a database)
 
 ```bash
-sudo ./pqy.sh ssh                                # SSH server and client side
-./pqy.sh web                                     # the system OpenSSL, which the database usually links against
+sudo ./pqy.sh -s backup.example.com audit       # nginx/apache/certbot checks skip themselves when not installed
+./pqy.sh openssl                                 # or just the system OpenSSL, which the database usually links against
 ```
 
 | Check | Why it matters here |
