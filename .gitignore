@@ -1,0 +1,7 @@
+log
+.tmp
+*.tmp
+.env
+.idea
+vendor
+pqy-*.md

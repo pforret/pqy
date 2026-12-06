@@ -1,0 +1,14 @@
+id	published	checked	publisher	title	url
+chrome-p256	2026-12-03	2026-12-06	Google Chrome Security Team	Keeping HTTPS Connections Safe in Chrome	https://blog.google/security/keeping-https-connections-safe-in-chrome/
+bleeping-p256	2026-12-04	2026-12-06	BleepingComputer	Google Chrome to block ECDSA P-256 CA certs amid cryptography warnings	https://bleepingcomputer.com/news/security/google-chrome-to-block-ecdsa-p-256-ca-certs-amid-cryptography-warnings
+ctlogs-p256	2026-12	2026-12-06	ctlogs.dev	Chrome will stop trusting P-256 CAs: 64 CAs signed 27.5% of November's certificates	https://ctlogs.dev/blog/post-quantum-tls-certificates
+nsa-pp-26-4956	2026-12-02	2026-12-06	NSA	Immediate Actions to Push Toward Post-Quantum (PP-26-4956); PDF not fetched (HTTP 403), wording via CSO Online and Valsorda	https://www.nsa.gov/Cybersecurity/Cybersecurity-Advisories-Guidance/
+cso-nsa	2026-12-03	2026-12-06	CSO Online	NSA urges immediate post-quantum shift after AI labs report cryptography breakthroughs	https://www.csoonline.com/article/4256210/nsa-urges-immediate-post-quantum-shift-after-ai-labs-report-cryptography-breakthroughs.html
+valsorda-nsa	2026-12-02	2026-12-06	Filippo Valsorda	What to Make of the NSA Advisory	https://words.filippo.io/nsa-advisory/
+bitsight-p256	2026-12-04	2026-12-06	BitSight	No Fire Yet (as of This Writing), but Plenty of Smoke Around NIST's P-256 Elliptic Curve	https://www.bitsight.com/blog/is-nist-p-256-elliptic-curve-broken
+ai-labs-joint	2026-12-06	2026-12-06	PostQuantum.com	Anthropic and OpenAI Disclose Cryptographic Weaknesses	https://postquantum.com/post-quantum/anthropic-openai-cryptography-weaknesses/
+le-chains	2026-11-11	2026-12-06	Let's Encrypt (ISRG)	Chains of Trust	https://letsencrypt.org/certificates/
+openssh-10	2025-04-09	2026-12-06	OpenSSH	OpenSSH 10.0 release notes	https://www.openssh.org/txt/release-10.0
+openssh-pq	2026-12	2026-12-06	OpenSSH	OpenSSH: Post-Quantum Cryptography	https://www.openssh.org/pq.html
+openssl-35	2025-04-08	2026-12-06	OpenSSL Library	OpenSSL 3.5 Series Release Notes	https://openssl-library.org/news/openssl-3.5-notes/
+openssh-88	2021-09-26	2026-12-06	OpenSSH	OpenSSH 8.8 release notes (ssh-rsa SHA-1 signatures disabled by default)	https://www.openssh.org/txt/release-8.8
