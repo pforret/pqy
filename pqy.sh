@@ -277,16 +277,16 @@ function pqy_ssh_key_verdict() {
     ;;
   ECDSA | ECDSA-SK)
     if ((bits >= 384)); then
-      pqy_fields green "ECDSA P-$bits: one of the two curves the NSA list keeps (P-384/P-521)" "" "nsa-pp-26-4956,cso-nsa"
+      pqy_fields green "ECDSA P-$bits: one of the two curves the NSA advisory keeps (P-384/P-521); still quantum-vulnerable, deprecated by NIST after 2030" "" "nsa-pp-26-4956,nist-ir-8547"
     else
       pqy_fields amber "ECDSA P-256: flagged by the NSA inventory list, and called likely weaker by cryptographers" "replace when convenient; $fix384" "nsa-pp-26-4956,valsorda-nsa,bitsight-p256"
     fi
     ;;
   RSA)
     if ((bits >= 3072)); then
-      pqy_fields green "RSA-$bits: RSA is not named in the advisory; RSA-3072 is the recommended size" "" "valsorda-nsa,cso-nsa"
+      pqy_fields green "RSA-$bits: the NSA advisory names RSA-3072 (or P-384) as the base size for roots of trust; still quantum-vulnerable, deprecated by NIST after 2030. Caveat: Cloudflare's CEO said to assume RSA is affected too (unconfirmed, no key size named)" "" "nsa-pp-26-4956,nist-ir-8547,gizmodo-prince"
     elif ((bits >= 2048)); then
-      pqy_fields amber "RSA-$bits: only allowed for legacy systems; 3072 bits recommended" "ssh-keygen -t rsa -b 4096" "valsorda-nsa,cso-nsa"
+      pqy_fields amber "RSA-$bits: the NSA advisory allows 2048 bits only for legacy support; 3072 recommended" "ssh-keygen -t rsa -b 4096" "nsa-pp-26-4956,nist-ir-8547"
     else
       pqy_fields red "RSA-$bits: too short to be safe" "$replace" "valsorda-nsa"
     fi
@@ -343,7 +343,7 @@ function audit_ssh_kex() {
   else
     pqy_row red "$section" "ssh client ($version)" "no post-quantum key exchange available: recorded sessions could be decrypted later" "upgrade OpenSSH to 10.0 or newer" "openssh-10,openssh-pq"
   fi
-  pqy_row amber "$section" "post-quantum SSH keys" "OpenSSH has no post-quantum signature keys yet; only the key exchange is post-quantum, so keep a fallback key (see above)" "" "openssh-pq"
+  pqy_row amber "$section" "post-quantum SSH keys" "OpenSSH has no post-quantum signature keys yet; only the key exchange is post-quantum, so keep a fallback key (see above). NIST deprecates classical signatures after 2030 and disallows them after 2035" "" "openssh-pq,nist-ir-8547"
 }
 
 function audit_ssh_config() {
@@ -641,7 +641,7 @@ function audit_certbot() {
       if [[ -n "$size" ]] && ((size < 2048)); then
         pqy_row red "$section" "$name" "RSA-$size leaf key: too short" "certbot renew --cert-name $name --key-type rsa --rsa-key-size 3072 --force-renewal" "valsorda-nsa"
       else
-        pqy_row green "$section" "$name" "RSA-${size:-2048} leaf key: not named in the advisory" "" "valsorda-nsa,chrome-p256"
+        pqy_row green "$section" "$name" "RSA-${size:-2048} leaf key: not named in the advisory. Caveat: Cloudflare's CEO said to assume RSA is affected too (unconfirmed, no key size named)" "" "valsorda-nsa,chrome-p256,gizmodo-prince"
       fi
     elif [[ "$curve" == "secp384r1" || "$curve" == "secp521r1" ]]; then
       pqy_row green "$section" "$name" "ECDSA $curve leaf key: kept by the NSA list" "" "nsa-pp-26-4956,chrome-p256"
@@ -812,9 +812,13 @@ function pqy_write_report() {
     echo ""
     echo "## Background"
     echo ""
-    echo "On 2026-12-02 the NSA told national security systems to speed up the move to post-quantum cryptography and to inventory every elliptic curve other than P-384/P-521$(_cite nsa-pp-26-4956,cso-nsa)."
+    echo "On 2026-12-02 the White House cyber office (ONCD), the NSA and CISA said American AI companies had disclosed discoveries that \"impact the security of some cryptography currently in use\", but \"do not present an immediate and widespread threat\"; no algorithm was named$(_cite cisa-joint)."
+    echo "In December 2026 the NSA told national security systems to speed up the move to post-quantum cryptography, and to flag every elliptic curve other than P-384/P-521 for ECDH or ECDSA, and EdDSA$(_cite nsa-pp-26-4956,cso-nsa)."
+    echo "On 2026-12-02 nine companies (Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Oracle) backed that guidance and urged organizations to move to NIST's post-quantum standards \"as soon as possible\", without setting a deadline$(_cite pq-joint-statement)."
+    echo "NIST deprecates all quantum-vulnerable signatures and key exchange (RSA, ECDSA, EdDSA, DH) after 2030 and disallows them after 2035$(_cite nist-ir-8547)."
     echo "On 2026-12-03 Google announced that Chrome will stop trusting CA keys using ECDSA P-256 from $PQY_CHROME_CUTOFF$(_cite chrome-p256,ctlogs-p256)."
     echo "Anthropic and OpenAI said their unreleased models found weaknesses in \"some of the cryptography that protects the internet\", without naming an algorithm$(_cite ai-labs-joint)."
+    echo "**RSA caveat:** on 2026-12-02 Cloudflare's CEO said he had been briefed and told people to \"assume anything that uses RSA or Elliptic Curve cryptography\" is affected, without naming a key size, curve or source; press reports say the findings do not compromise RSA-2048$(_cite gizmodo-prince,ai-labs-joint). Until something is published, pqy keeps RSA-3072+ and P-384 as 🟢 fallbacks: read them as the least-bad classical choice, not as safe for the long term. Only the post-quantum key exchange (ML-KEM) is out of scope of these warnings."
     echo "No public break of P-256 or Curve25519 has been demonstrated; the 🟡 flags below follow the NSA list, not a known attack$(_cite bitsight-p256,valsorda-nsa)."
     echo ""
     local section flag item finding fix srcs icon

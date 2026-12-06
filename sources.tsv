@@ -2,7 +2,7 @@ id	published	checked	publisher	title	url
 chrome-p256	2026-12-03	2026-12-06	Google Chrome Security Team	Keeping HTTPS Connections Safe in Chrome	https://blog.google/security/keeping-https-connections-safe-in-chrome/
 bleeping-p256	2026-12-04	2026-12-06	BleepingComputer	Google Chrome to block ECDSA P-256 CA certs amid cryptography warnings	https://bleepingcomputer.com/news/security/google-chrome-to-block-ecdsa-p-256-ca-certs-amid-cryptography-warnings
 ctlogs-p256	2026-12	2026-12-06	ctlogs.dev	Chrome will stop trusting P-256 CAs: 64 CAs signed 27.5% of November's certificates	https://ctlogs.dev/blog/post-quantum-tls-certificates
-nsa-pp-26-4956	2026-12-02	2026-12-06	NSA	Immediate Actions to Push Toward Post-Quantum (PP-26-4956); PDF not fetched (HTTP 403), wording via CSO Online and Valsorda	https://www.nsa.gov/Cybersecurity/Cybersecurity-Advisories-Guidance/
+nsa-pp-26-4956	2026-12-01	2026-12-06	NSA Cybersecurity Advisory	Immediate Actions to Push Toward Post-Quantum (PP-26-4956)	https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF
 cso-nsa	2026-12-03	2026-12-06	CSO Online	NSA urges immediate post-quantum shift after AI labs report cryptography breakthroughs	https://www.csoonline.com/article/4256210/nsa-urges-immediate-post-quantum-shift-after-ai-labs-report-cryptography-breakthroughs.html
 valsorda-nsa	2026-12-02	2026-12-06	Filippo Valsorda	What to Make of the NSA Advisory	https://words.filippo.io/nsa-advisory/
 bitsight-p256	2026-12-04	2026-12-06	BitSight	No Fire Yet (as of This Writing), but Plenty of Smoke Around NIST's P-256 Elliptic Curve	https://www.bitsight.com/blog/is-nist-p-256-elliptic-curve-broken
@@ -12,3 +12,7 @@ openssh-10	2025-04-09	2026-12-06	OpenSSH	OpenSSH 10.0 release notes	https://www.
 openssh-pq	2026-12	2026-12-06	OpenSSH	OpenSSH: Post-Quantum Cryptography	https://www.openssh.org/pq.html
 openssl-35	2025-04-08	2026-12-06	OpenSSL Library	OpenSSL 3.5 Series Release Notes	https://openssl-library.org/news/openssl-3.5-notes/
 openssh-88	2021-09-26	2026-12-06	OpenSSH	OpenSSH 8.8 release notes (ssh-rsa SHA-1 signatures disabled by default)	https://www.openssh.org/txt/release-8.8
+nist-ir-8547	2026-10-27	2026-12-06	NIST	NIST IR 8547: Transition to Post-Quantum Cryptography Standards (final)	https://csrc.nist.gov/pubs/ir/8547/final
+pq-joint-statement	2026-12-02	2026-12-06	Anthropic (with Amazon, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Oracle)	Joint statement on transition to post-quantum cryptography	https://www.anthropic.com/news/joint-statement-post-quantum-cryptography
+cisa-joint	2026-12-02	2026-12-06	ONCD, NSA and CISA	Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities	https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
+gizmodo-prince	2026-12-03	2026-12-06	Gizmodo (Kyle Torpey)	Cloudflare CEO Sparks Massive Crypto Sell-Off With Encryption Warning	https://gizmodo.com/cloudflare-ceo-sparks-massive-crypto-sell-off-with-encryption-warning-2000848670

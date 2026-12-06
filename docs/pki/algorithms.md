@@ -8,7 +8,7 @@ each one it gives the status after the December 2026 news (see [../news/index.md
 - 🟡 flagged by the NSA inventory list (2026-12-02) or weaker than recommended, but no public attack
 - 🔴 broken, deprecated, or hit by a hard deadline (e.g. Chrome 2027-03-15)
 
-Sources, all dated, are listed at the bottom: **[CNSA2]**, **[NSA26]**, **[CHROME]**, **[FIPS203]**, …
+Sources, all dated, are listed at the bottom: **[NSA26]** (whose appendix holds the CNSA 2.0/1.0 tables), **[IR8547]**, **[CHROME]**, **[FIPS203]**, …
 
 ## Symmetric ciphers, MACs and hashes
 
@@ -18,15 +18,15 @@ news concerns symmetric crypto.
 
 | Algorithm | Type | Used in | Status | pqy |
 |---|---|---|---|---|
-| AES-256 (GCM/CTR) | block cipher | TLS, SSH, disk | required by CNSA 2.0 [CNSA2] | 🟢 |
+| AES-256 (GCM/CTR) | block cipher | TLS, SSH, disk | required by CNSA 2.0 and 1.0 (256-bit keys) [NSA26] | 🟢 |
 | AES-128 (GCM) | block cipher | TLS default | about 64-bit vs Grover in theory; considered fine for general use, but not CNSA | 🟢 |
 | ChaCha20-Poly1305 | stream cipher + MAC | TLS 1.3, SSH | 256-bit key, fine; not in CNSA | 🟢 |
 | 3DES / DES | block cipher | legacy | disallowed (64-bit block, Sweet32) | 🔴 |
 | RC4 | stream cipher | legacy | broken | 🔴 |
-| SHA-384 / SHA-512 | hash | signatures, HMAC | SHA-384 required by CNSA 2.0 [CNSA2] | 🟢 |
+| SHA-384 / SHA-512 | hash | signatures, HMAC | SHA-384 or SHA-512 required by CNSA 2.0 [NSA26] | 🟢 |
 | SHA-256 | hash | everywhere | fine for general use | 🟢 |
 | SHA-3 / SHAKE | hash / XOF | ML-KEM, ML-DSA, SLH-DSA internals | fine | 🟢 |
-| SHA-1 | hash | legacy `ssh-rsa` signatures | collisions practical; disabled by default since OpenSSH 8.8 [SSH88] | 🔴 |
+| SHA-1 | hash | legacy `ssh-rsa` signatures | collisions practical; disabled by default since OpenSSH 8.8 [SSH88]; disallowed in FIPS modules after 2030 [IR8547] | 🔴 |
 | MD5 | hash | legacy | broken | 🔴 |
 | HMAC-SHA-256/384/512 | MAC | TLS, SSH | fine | 🟢 |
 
@@ -55,10 +55,10 @@ Every algorithm here is broken by a large quantum computer (Shor's algorithm). T
 | ECDSA P-256 as leaf / SSH key | TLS server keys, `ecdsa-sha2-nistp256` | flagged by NSA [NSA26]; Google recommends moving off it [CHROME] | 🟡 |
 | Ed25519 | SSH keys (default), signing | flagged by NSA (EdDSA) [NSA26]; no public attack | 🟡 |
 | Ed448 | rare | EdDSA, flagged by NSA [NSA26] | 🟡 |
-| ECDSA P-384 | Let's Encrypt YE1/YE2 + ISRG Root X2 [LE], CNSA 1.0 | kept by NSA list; quantum-vulnerable | 🟢 (interim) |
+| ECDSA P-384 | Let's Encrypt YE1/YE2 + ISRG Root X2 [LE], CNSA 1.0 | kept by NSA list [NSA26]; quantum-vulnerable; deprecated after 2030 [IR8547] | 🟢 (interim) |
 | ECDSA P-521 | rare | kept by NSA list | 🟢 (interim) |
-| RSA-3072 / RSA-4096 | CA roots, SSH keys | recommended for roots of trust; not named in the advisory [NSA26][VALSORDA] | 🟢 (interim) |
-| RSA-2048 | most TLS leaves, Let's Encrypt YR1/YR2 [LE] | allowed for legacy only; per the FT (2026-12-03) the AI-lab findings do not compromise it | 🟡 |
+| RSA-3072 / RSA-4096 | CA roots, SSH keys | RSA-3072 or P-384 is the NSA's base size for roots of trust; CNSA 1.0 minimum [NSA26]; deprecated after 2030 [IR8547] | 🟢 (interim) |
+| RSA-2048 | most TLS leaves, Let's Encrypt YR1/YR2 [LE] | "2K may be required for legacy support" [NSA26]; per the FT (2026-12-03) the AI-lab findings do not compromise it | 🟡 |
 | RSA < 2048 | legacy | too short | 🔴 |
 | DSA | old SSH keys | removed in OpenSSH 10.0 [SSH10] | 🔴 |
 
@@ -67,7 +67,7 @@ Every algorithm here is broken by a large quantum computer (Shor's algorithm). T
 | Algorithm | Standard | Used in | Status | pqy |
 |---|---|---|---|---|
 | ML-KEM-768 (Kyber) | FIPS 203 [FIPS203] | hybrid in TLS and SSH (below) | NIST standard | 🟢 |
-| ML-KEM-1024 | FIPS 203 [FIPS203] | CNSA 2.0 level | required by CNSA 2.0 [CNSA2] | 🟢 |
+| ML-KEM-1024 | FIPS 203 [FIPS203] | CNSA 2.0 level | required by CNSA 2.0 [NSA26] | 🟢 |
 | ML-KEM-512 | FIPS 203 [FIPS203] | – | lowest level; not for CNSA | 🟢 |
 | HQC | selected by NIST 2025-03 as a backup KEM [HQC] | – | draft standard pending; final expected 2027 [HQC] | 🟢 (future) |
 | sntrup761 (NTRU Prime) | not NIST | SSH hybrid since OpenSSH 9.0 | fine as a hybrid | 🟢 |
@@ -89,10 +89,10 @@ A hybrid stays secure as long as **either** part holds. That is why X25519 count
 
 | Algorithm | Standard | Used in | Status | pqy |
 |---|---|---|---|---|
-| ML-DSA-65 / ML-DSA-87 (Dilithium) | FIPS 204 [FIPS204] | future certificates, code signing | ML-DSA-87 required by CNSA 2.0 [CNSA2]; reportedly holding up well [VALSORDA] | 🟢 |
+| ML-DSA-65 / ML-DSA-87 (Dilithium) | FIPS 204 [FIPS204] | future certificates, code signing | ML-DSA-87 required by CNSA 2.0 [NSA26]; reportedly holding up well [VALSORDA] | 🟢 |
 | SLH-DSA (SPHINCS+) | FIPS 205 [FIPS205] | firmware, roots | hash-based; large signatures | 🟢 |
 | FN-DSA (Falcon) | FIPS 206 (draft) | – | pending | 🟢 (future) |
-| LMS / XMSS | NIST SP 800-208 [SP800208] | firmware and software signing (CNSA 2.0) | stateful hash-based | 🟢 |
+| LMS / XMSS | NIST SP 800-208 [SP800208] | firmware and software signing (CNSA 2.0, LMS SHA-256/192 recommended [NSA26]) | stateful hash-based | 🟢 |
 | Merkle Tree Certificates | IETF draft | web PKI | Google targets early 2027 with CAs [CHROME] | 🟢 (future) |
 
 **Note:** OpenSSH has **no post-quantum signature / key types** yet [SSHPQ]. Neither do the
@@ -103,15 +103,18 @@ exchange. For signatures, the practical hedge is a non-256-bit-curve fallback: R
 
 | Date | What |
 |---|---|
-| 2027-01-01 | CNSA 2.0 required for new national-security-system acquisitions [CNSA2][NSA26] |
+| 2027-01-01 | CNSA 2.0 required for new national-security-system acquisitions (per press coverage of [NSA26]; the PDF itself does not state this date) |
 | 2027-03-15 | Chrome stops trusting P-256 CA keys [CHROME] |
 | 2027 H1 | Anthropic and OpenAI target migrating their own systems [AILABS] |
-| 2030 | NIST IR 8547: deprecate 112-bit classical (RSA-2048, P-256) [IR8547] (from the 2024 draft, ⚠ not re-checked in the 2026-10-27 final) |
-| 2035 | NIST IR 8547: disallow all quantum-vulnerable public-key algorithms [IR8547] (same caveat) |
+| 2030-01-02 | US federal agencies must support TLS 1.3 (OMB M-26-15, per [IR8547]) |
+| 2030-12-31 | most sensitive US federal systems: post-quantum key establishment (EO 14412 / OMB M-26-15, per [IR8547]) |
+| after 2030 | NIST deprecates quantum-vulnerable signatures and key establishment (ECDSA, EdDSA, RSA, DH/ECDH ≥ 112 bits); SHA-1 disallowed in FIPS modules [IR8547] |
+| 2031-12-31 | most sensitive US federal systems: post-quantum signatures (EO 14412 / OMB M-26-15, per [IR8547]) |
+| after 2035 | NIST disallows all of them [IR8547] |
 
 ## Sources
 
-- **[NSA26]** NSA, "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956), 2026-12-02, <https://www.nsa.gov/Cybersecurity/Cybersecurity-Advisories-Guidance/>
+- **[NSA26]** NSA Cybersecurity Advisory, "Immediate Actions to Push Toward Post-Quantum" (PP-26-4956, December 2026 Ver 1.0), 2026-12-01, <https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF>. Its appendix has the CNSA 2.0 table (CNSS Policy 15, 2025-03) and the CNSA 1.0 table (2016-10).
 - **[VALSORDA]** Filippo Valsorda, "What to Make of the NSA Advisory", 2026-12-02, <https://words.filippo.io/nsa-advisory/>
 - **[CHROME]** Google Chrome Security Team, "Keeping HTTPS Connections Safe in Chrome", 2026-12-03, <https://blog.google/security/keeping-https-connections-safe-in-chrome/>
 - **[CTLOGS]** ctlogs.dev, "Chrome will stop trusting P-256 CAs: 64 CAs signed 27.5% of November's certificates", 2026-12, <https://ctlogs.dev/blog/post-quantum-tls-certificates>
@@ -128,8 +131,6 @@ exchange. For signatures, the practical hedge is a non-256-bit-curve fallback: R
 - **[HQC]** NIST, "NIST Selects HQC as Fifth Algorithm for Post-Quantum Encryption", 2025-03-11, <https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption>
 - **[SP800208]** NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes, 2020-10, <https://csrc.nist.gov/pubs/sp/800/208/final>
 - **[RIDDLE]** Koblitz & Menezes, "A Riddle Wrapped in an Enigma", IACR ePrint 2015/1018, 2015-10-21, <https://eprint.iacr.org/2015/1018>
-- **[CNSA2]** NSA, "Commercial National Security Algorithm Suite 2.0" (CSA), 2022-09-07, <https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF> (⚠ host returns HTTP 403 to automated fetches; date taken from the URL path, content from memory)
-- **[IR8547]** NIST IR 8547, "Transition to Post-Quantum Cryptography Standards": draft 2024-11-12 <https://csrc.nist.gov/pubs/ir/8547/ipd>, final 2026-10-27 <https://csrc.nist.gov/pubs/ir/8547/final> (⚠ the final was not read)
+- **[IR8547]** NIST IR 8547 (final), "Transition to Post-Quantum Cryptography Standards", 2026-10-27 (draft 2024-11-12), <https://csrc.nist.gov/pubs/ir/8547/final>
 
-_All URLs and dates were checked on 2026-12-06, except those marked ⚠: CNSA 2.0 (the NSA host
-refuses automated fetches) and the final IR 8547, whose 2030/2035 dates come from the draft._
+_All URLs and dates were checked on 2026-12-06. The NSA advisory and NIST IR 8547 were read in full._

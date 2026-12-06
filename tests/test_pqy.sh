@@ -219,7 +219,7 @@ test_every_source_id_used_exists() {
   local known id
   known=$(cut -f1 ../sources.tsv | tail -n +2)
   for id in $(grep -oE '"[a-z0-9-]+(,[a-z0-9-]+)*"' ../pqy.sh | tr -d '"' | tr ',' '\n' | sort -u); do
-    [[ "$id" =~ ^(nsa|cso|valsorda|bitsight|chrome|ctlogs|bleeping|ai|le|openssh|openssl)- ]] || continue
+    [[ "$id" =~ ^(nsa|cso|valsorda|bitsight|chrome|ctlogs|bleeping|ai|le|openssh|openssl|nist|pq|cisa|gizmodo)- ]] || continue
     grep -qx "$id" <<<"$known" || fail "source id [$id] used in pqy.sh but missing in sources.tsv"
   done
   # _cite calls with bare ids

@@ -1,9 +1,13 @@
 name: bash_unit CI
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  BASH_UNIT_VERSION: "2.3.3"
 
 jobs:
   ubuntu:
@@ -13,14 +17,20 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: install Ubuntu dependencies with sudo apt install -y
-      run: sudo apt install -y gawk
+    - name: Show bash version (pqy needs bash >= 4)
+      run: bash --version | head -1
 
     - name: Check for basic execution
-      run: ls ./*.sh | xargs bash
+      run: bash pqy.sh check
+
+    - name: Download bash_unit ${{ env.BASH_UNIT_VERSION }}
+      run: |
+        curl -sSL "https://github.com/bash-unit/bash_unit/archive/refs/tags/v${BASH_UNIT_VERSION}.tar.gz" \
+          | tar -xz --strip-components=1 -C tests "bash_unit-${BASH_UNIT_VERSION}/bash_unit"
 
     - name: Unit testing with bash_unit
-      run: tests/bash_unit tests/test_*
+      working-directory: tests
+      run: ./bash_unit test_pqy.sh
 
   macos:
     runs-on: macos-latest
@@ -29,11 +39,24 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: install MacOS dependencies with brew install
-      run: brew install gawk
+    - name: Install bash >= 4 (macOS ships bash 3.2)
+      run: |
+        brew install bash
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
+    - name: Show bash version (pqy needs bash >= 4)
+      run: |
+        bash --version | head -1
+        env bash -c '[[ ${BASH_VERSINFO[0]} -ge 4 ]]'
 
     - name: Check for basic execution
-      run: ls ./*.sh | xargs bash
+      run: bash pqy.sh check
+
+    - name: Download bash_unit ${{ env.BASH_UNIT_VERSION }}
+      run: |
+        curl -sSL "https://github.com/bash-unit/bash_unit/archive/refs/tags/v${BASH_UNIT_VERSION}.tar.gz" \
+          | tar -xz --strip-components=1 -C tests "bash_unit-${BASH_UNIT_VERSION}/bash_unit"
 
     - name: Unit testing with bash_unit
-      run: tests/bash_unit tests/test_*
+      working-directory: tests
+      run: ./bash_unit test_pqy.sh

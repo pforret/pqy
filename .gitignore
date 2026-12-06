@@ -5,3 +5,4 @@ log
 .idea
 vendor
 pqy-*.md
+tests/bash_unit

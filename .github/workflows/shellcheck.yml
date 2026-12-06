@@ -1,9 +1,10 @@
 name: Shellcheck CI
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   shellcheck:
@@ -13,5 +14,8 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    - name: Ensure shellcheck (preinstalled on ubuntu-latest, missing in slim/act images)
+      run: command -v shellcheck || (sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck)
+
     - name: Check for code quality errors
-      run: ls ./*.sh | xargs shellcheck
+      run: shellcheck pqy.sh tests/*.sh
