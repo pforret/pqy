@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-### ==============================================================================
-### SO HOW DO YOU PROCEED WITH YOUR SCRIPT?
-### 1. define the flags/options/parameters and defaults you need in Option:config()
-### 2. implement the different verbs in Script:main() directly or with helper functions do_action1
-### 3. implement helper functions you defined in previous step
-### ==============================================================================
-###
 ### FOR LLMs: QUICK REFERENCE
 ### -------------------------
 ### ADDING NEW VERBS: In Option:config(), add verb to the choice line (e.g., "action1,action2,newverb")
