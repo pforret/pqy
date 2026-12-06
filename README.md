@@ -33,6 +33,18 @@ Algorithm background is in [`docs/pki/algorithms.md`](docs/pki/algorithms.md).
 
 ## Installation
 
+### With [basher](https://github.com/basherpm/basher) (recommended)
+
+```bash
+basher install pforret/pqy     # clones to ~/.basher/cellar/packages/pforret/pqy, links `pqy`
+pqy check                      # shows options and whether the required programs are present
+pqy audit
+```
+
+To update: `basher upgrade pforret/pqy` (or `pqy update`). To remove: `basher uninstall pforret/pqy`.
+
+### With git
+
 ```bash
 git clone https://github.com/pforret/pqy.git
 cd pqy
