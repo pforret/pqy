@@ -1,8 +1,10 @@
+![GitHub top language](https://img.shields.io/github/languages/top/pforret/pqy)
+![GitHub commit activity](https://img.shields.io/github/commit-activity/m/pforret/pqy)
+![GitHub Tag](https://img.shields.io/github/v/tag/pforret/pqy)
+![GitHub License](https://img.shields.io/github/license/pforret/pqy)
+![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/pforret/pqy)
 ![bash_unit CI](https://github.com/pforret/pqy/actions/workflows/bash_unit.yml/badge.svg)
 ![Shellcheck CI](https://github.com/pforret/pqy/actions/workflows/shellcheck.yml/badge.svg)
-![GitHub commit activity](https://img.shields.io/github/commit-activity/m/pforret/pqy)
-![GitHub top language](https://img.shields.io/github/languages/top/pforret/pqy)
-![GitHub Tag](https://img.shields.io/github/v/tag/pforret/pqy)
 
 ![](assets/unsplash.quantum.jpg)
 
@@ -10,8 +12,8 @@
 
 > Is this machine still safe after the December 2026 cryptography news?
 
-`pqy` audits your SSH keys and config, SSH and TLS key exchange, OpenSSL, nginx, apache and
-certbot, plus any domains and SSH hosts you name. It writes a .md Markdown report. Each finding gets a
+`pqy` audits your SSH keys and config, SSH and TLS key exchange, OpenSSL, nginx, apache,
+certbot and git (object hash and commit signing key), plus any domains and SSH hosts you name. It writes a .md Markdown report. Each finding gets a
 🟢 / 🟡 / 🔴 flag, a copy-paste fix and dated citations explaining why.
 
 ```bash
@@ -19,6 +21,7 @@ certbot, plus any domains and SSH hosts you name. It writes a .md Markdown repor
 ./pqy.sh -d example.com,shop.example.com audit   # + TLS chain & key exchange of these domains
 ./pqy.sh -s myserver,github.com ssh              # + SSH key exchange negotiated with these hosts
 ./pqy.sh -o report.md web                        # only OpenSSL / nginx / apache / certbot
+./pqy.sh git                                     # only git: version, object format of this repo, signing key
 ```
 
 ## Why now?
@@ -71,9 +74,10 @@ pqy [-h] [-Q] [-V] [-f] [-o <output>] [-d <domains>] [-s <ssh_hosts>] [-S <sourc
 
 | Action | What it checks |
 |---|---|
-| `audit` | everything below (`ssh` + `web` + `tls` when `-d` is given) |
+| `audit` | everything below (`ssh` + `web` + `git` + `tls` when `-d` is given) |
 | `ssh` | SSH user keys, `~/.ssh/config`, client key exchange, `/etc/ssh` server config, and the hosts in `-s` |
 | `web` | OpenSSL (PATH, nginx, apache), nginx/apache TLS groups, certbot certificates |
+| `git` | git version, object format (SHA-1/SHA-256) of the repo in the current folder, commit signing key (`gpg.format`, `user.signingkey`) |
 | `tls` | certificate chain and negotiated key exchange of the domains in `-d` (needs `-d`) |
 | `check` / `env` | show the current option values / print an example `.env` |
 | `install` / `update` | install on the PATH / `git pull` the latest version |
@@ -138,6 +142,10 @@ publication date.
 | certbot lineages | RSA, ECDSA P-384 | ECDSA P-256 (certbot default) | RSA < 2048 |
 | TLS domain (`-d`) | no P-256 CA key, X25519MLKEM768 negotiated | P-256 leaf key, no post-quantum key exchange | P-256 CA key in the chain (Chrome blocks it from 2027-03-15) |
 | SSH host (`-s`) | negotiated hybrid post-quantum key exchange | unreachable | classic key exchange |
+| git version | ≥ 2.30 (can use SHA-256 repos) | < 2.30 | – |
+| git security fixes | 2.56.1, or a backport (2.55.1 … 2.50.2) | – | missing the 2026-11-10 CVE fixes (code execution on clone; not post-quantum) |
+| git object format (current repo) | SHA-256 | SHA-1 (classical collision risk, not quantum; Git 3.0 defaults to SHA-256) | – |
+| git commit signing key | RSA ≥ 3072, ECDSA P-384/P-521, no signing configured | Ed25519, ECDSA P-256, RSA 2048, key not found | DSA, RSA < 2048 |
 
 What the flags mean:
 
@@ -145,6 +153,59 @@ What the flags mean:
 - 🟡 **flagged or weaker than recommended**: on the NSA inventory list (every curve except
   P-384/P-521) or below current recommendations, with no known public attack. Plan a fallback.
 - 🟢 **fine** by everything published so far.
+
+## What to check, by kind of machine
+
+### 💻 Developer machine (e.g. a MacBook Pro)
+
+```bash
+cd ~/Code/some-repo                        # so the git section also checks this repo's object format
+./pqy.sh -s github.com,myserver audit      # add the git hosts and servers you SSH into
+```
+
+| Check | Why it matters here |
+|---|---|
+| SSH user keys (`~/.ssh/*.pub`) | your keys log in to servers and git hosts; keep one key that is not a 256-bit curve (RSA-3072+ or ECDSA P-384) as a fallback, and authorize it on your servers now |
+| SSH client key exchange | needs OpenSSH 10+ (`mlkem768x25519-sha256`); the macOS system `ssh` may be older than Homebrew's (`brew install openssh`) |
+| `~/.ssh/config` | old `Host` blocks with `+ssh-rsa` or a `KexAlgorithms` list without post-quantum |
+| git | git version and security fixes (`brew upgrade git`), commit signing key type, SHA-1 vs SHA-256 for new repos |
+| OpenSSL on the PATH | macOS ships LibreSSL as `openssl`; `brew install openssl@3` gives 3.5+ for the TLS probes |
+| `-s` hosts | GitHub, GitLab and your own servers: do they negotiate a post-quantum key exchange? |
+
+### 🌐 Web server (nginx / apache, Let's Encrypt)
+
+```bash
+./pqy.sh -d example.com,www.example.com audit    # run it on the server itself, as your normal user
+sudo ./pqy.sh -d example.com audit               # or with sudo: then /etc/ssh/sshd_config is readable too
+```
+
+| Check | Why it matters here |
+|---|---|
+| TLS chain of each domain (`-d`) | 🔴 if a CA key in the chain is ECDSA P-256: Chrome stops trusting those on 2027-03-15 |
+| certbot lineages | certbot's default is an ECDSA P-256 key; P-384 or RSA-3072 is the more cautious choice (`--key-type ecdsa --elliptic-curve secp384r1`) |
+| OpenSSL used by nginx / apache | 3.5+ is needed to offer `X25519MLKEM768` to browsers |
+| nginx `ssl_ecdh_curve` / apache `SSLOpenSSLConfCmd Curves` | a fixed curve list without `X25519MLKEM768` turns post-quantum off, even with OpenSSL 3.5 |
+| SSH server (`/etc/ssh`) | host keys and `KexAlgorithms`: admins log in over SSH, so that traffic needs post-quantum key exchange as well |
+
+### 🗄️ Backend server (e.g. a database)
+
+```bash
+sudo ./pqy.sh ssh                                # SSH server and client side
+./pqy.sh web                                     # the system OpenSSL, which the database usually links against
+```
+
+| Check | Why it matters here |
+|---|---|
+| SSH server (`/etc/ssh`) | usually the only way in; check host keys and `KexAlgorithms` |
+| SSH client keys on the server | keys used for backups, replication or deploys (`~/.ssh` of those service users) are often old RSA-2048 or Ed25519 keys |
+| OpenSSL version | the database's TLS (client connections, replication) uses the system OpenSSL; 3.5+ is needed for ML-KEM |
+| `-s` hosts | the backup targets and replicas this server connects to over SSH |
+
+Not checked by pqy yet, so check these by hand on a backend server:
+
+- the TLS settings of the database itself (PostgreSQL `ssl_*` in `postgresql.conf`, MySQL/MariaDB `ssl-*`/`tls_version`): which certificates and key types it uses, and whether TLS is required at all
+- certificates from an internal CA: run `./pqy.sh -d db.internal:5432 tls` only if the service speaks plain TLS; databases that use STARTTLS (PostgreSQL) cannot be probed this way
+- long-lived encrypted data (backups, dumps, archives), which is the main target of "record now, decrypt later"
 
 ## Principles
 

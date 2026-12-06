@@ -12,3 +12,7 @@ One line each, newest last. Start a line with `path/to/file:` and the fodo comma
 - 2026-12-06 .github/workflows: on Apple-silicon Macs, act needs --container-architecture linux/amd64
 - 2026-12-06 .github/workflows/bash_unit.yml: bash_unit moved to bash-unit/bash_unit and its install.sh cannot pin a version; CI downloads the v$BASH_UNIT_VERSION tag tarball instead
 - 2026-12-06 pqy.sh: in a container without $USER, 'pqy.sh check' and the bash_unit suite still pass; the $USER failure is in another code path
+- 2026-12-06 tests/test_pqy.sh: flag_of passes its pattern via awk -v, which eats backslashes; write a literal ( as [(] not \(
+- 2026-12-06 sources.tsv: git-scm.com doc pages have no date; date them by 'last updated in <version>' and that release's date
+- 2026-12-06 sources.tsv: raw.githubusercontent.com/git/git/master/Documentation/RelNotes/*.txt returns 404; use GitHub's 'Highlights from Git X' posts instead
+- 2026-12-06 pqy.sh: pqy_git_patched checks upstream version numbers only; distro/Apple builds with backported fixes show a false red

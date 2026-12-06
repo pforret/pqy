@@ -57,7 +57,7 @@ script_version="0.0.1" # if there is a VERSION.md in this script's folder, that 
 readonly script_author="peter@forret.com"
 readonly script_created="2026-12-06"
 readonly run_as_root=0 # run_as_root: 0 = don't check anything / 1 = script MUST run as root / -1 = script MAY NOT run as root
-readonly script_description="Audit this machine for post-quantum / P-256 risks (SSH, TLS, nginx, apache, certbot) and write a cited markdown report"
+readonly script_description="Audit this machine for post-quantum / P-256 risks (SSH, TLS, nginx, apache, certbot, git) and write a cited markdown report"
 
 function Option:config() {
   ### SYNTAX: type|short|long|description[|default][|choices]
@@ -73,7 +73,7 @@ option|o|output|markdown report file (default: pqy-<host>-<yyyymmdd>.md)|
 option|d|domains|comma-separated domains to check over TLS (opt-in network)|
 option|s|ssh_hosts|comma-separated SSH hosts to probe for negotiated key exchange (opt-in network)|
 option|S|sources|tab-separated citation table|$script_install_folder/sources.tsv
-choice|1|action|action to perform|audit,ssh,tls,web,check,env,install,update
+choice|1|action|action to perform|audit,ssh,tls,web,git,check,env,install,update
 " -v -e '^#' -e '^\s*$'
 }
 
@@ -91,7 +91,7 @@ function Script:main() {
     #TIP: use «$script_prefix audit» to check everything on this machine and write a markdown report
     #TIP:> $script_prefix audit
     #TIP:> $script_prefix -d example.com,example.org -s myserver audit
-    pqy_run ssh web tls
+    pqy_run ssh web git tls
     ;;
 
   ssh)
@@ -111,6 +111,12 @@ function Script:main() {
     #TIP: use «$script_prefix web» to check OpenSSL, nginx, apache and certbot
     #TIP:> $script_prefix web
     pqy_run web
+    ;;
+
+  git)
+    #TIP: use «$script_prefix git» to check the git version, the object format of the current repo and the commit signing key
+    #TIP:> $script_prefix git
+    pqy_run git
     ;;
 
   check | env)
@@ -183,6 +189,10 @@ function pqy_run() {
       audit_nginx >>"$rows"
       audit_apache >>"$rows"
       audit_certbot >>"$rows"
+      ;;
+    git)
+      IO:progress "git version, object format and signing key ..."
+      audit_git >>"$rows"
       ;;
     tls)
       local domain
@@ -748,6 +758,165 @@ function audit_tls_domain() {
   fi
 }
 
+## ---------- git ----------
+
+function pqy_git_objfmt_verdict() {
+  # pqy_git_objfmt_verdict <sha1|sha256|...> <repo label> -> row
+  local fmt="$1" label="$2"
+  local section="Git"
+  case "$fmt" in
+  sha256)
+    pqy_row green "$section" "object format of $label" "SHA-256 objects: the successor hash Git picked; Grover's algorithm leaves SHA-256 with about 128-bit strength" "" "git-hash-transition,github-sha256"
+    ;;
+  sha1)
+    pqy_row amber "$section" "object format of $label" "SHA-1 objects: a classical weakness, not a quantum one. SHA-1 collisions have been practical since SHAttered (2017), so Git uses hardened SHA-1 (collision detection) since 2.13. The hash of an existing repo cannot be changed, and Git 3.0 will make SHA-256 the default for new repos" "for new repos: \`git init --object-format=sha256\` (on GitHub: pick SHA-256 at creation, public preview since 2026-12-03), if your host and tools support it" "git-hash-transition,git-breaking,github-sha256"
+    ;;
+  *)
+    pqy_row amber "$section" "object format of $label" "unknown object format [$fmt]" "" "git-hash-transition,github-sha256"
+    ;;
+  esac
+}
+
+function pqy_git_version_verdict() {
+  # pqy_git_version_verdict "git version 2.55.0" -> row
+  local vstring="$1"
+  local section="Git"
+  local ver num
+  ver=$(awk '{print $3}' <<<"$vstring")
+  num=$(pqy_version_num "$ver")
+  if ((num >= 23000)); then
+    pqy_row green "$section" "$vstring" "Git 2.30 or later: can create and use SHA-256 repositories (the version GitHub requires for them)" "" "github-sha256,git-breaking"
+  else
+    pqy_row amber "$section" "$vstring" "older than Git 2.30: cannot work with SHA-256 repositories, which GitHub now offers and Git 3.0 will make the default" "upgrade Git to 2.30 or later" "github-sha256,git-breaking"
+  fi
+}
+
+function pqy_git_patched() {
+  # pqy_git_patched <x.y.z> -> exit 0 when this upstream version has the 2026-11-10 security fixes
+  # fixed in 2.56.1, backported to 2.55.1, 2.54.1, 2.53.1, 2.52.1, 2.51.3, 2.50.2
+  local num minor
+  num=$(pqy_version_num "$1")
+  minor=$((num / 100))
+  ((num >= 25601)) && return 0
+  case "$minor" in
+  255) ((num >= 25501)) ;;
+  254) ((num >= 25401)) ;;
+  253) ((num >= 25301)) ;;
+  252) ((num >= 25201)) ;;
+  251) ((num >= 25103)) ;;
+  250) ((num >= 25002)) ;;
+  256) ((num >= 25601)) ;;
+  *) ((num > 25600)) ;;
+  esac
+}
+
+function pqy_git_security_verdict() {
+  # pqy_git_security_verdict "git version 2.55.0" -> row (not post-quantum: a known-CVE check on the same binary)
+  local vstring="$1"
+  local section="Git"
+  local ver
+  ver=$(awk '{print $3}' <<<"$vstring")
+  if pqy_git_patched "$ver"; then
+    pqy_row green "$section" "security fixes ($ver)" "has the fixes for the six CVEs of 2026-11-10 (code execution on clone, path traversal, signature-stripping stack corruption, ...)" "" "github-git-cve-2611"
+  else
+    pqy_row red "$section" "security fixes ($ver)" "missing the fixes for the six CVEs of 2026-11-10, including code execution when cloning a malicious repository (not post-quantum related). Distro and Apple builds may carry the fix under an older version number: check your vendor's advisory" "upgrade to Git 2.56.1 (or 2.55.1, 2.54.1, 2.53.1, 2.52.1, 2.51.3, 2.50.2); until then clone and merge only from trusted sources" "github-git-cve-2611"
+  fi
+}
+
+function pqy_gpg_key_info() {
+  # pqy_gpg_key_info <gpg --with-colons output> -> "<bits>\t<TYPE>" of the first signing-capable (sub)key
+  awk -F: '($1=="pub" || $1=="sub") && $12 ~ /s/ {
+    algo=$4; bits=$3; curve=tolower($17); type="UNKNOWN(" algo (curve?"/" curve:"") ")"
+    if(algo==1 || algo==3) type="RSA"
+    else if(algo==17) type="DSA"
+    else if(algo==22 && curve ~ /ed25519/) { type="ED25519"; bits=256 }
+    else if(algo==22 && curve ~ /ed448/) { type="ED448"; bits=448 }
+    else if(algo==19 && curve=="nistp256") { type="ECDSA"; bits=256 }
+    else if(algo==19 && curve=="nistp384") { type="ECDSA"; bits=384 }
+    else if(algo==19 && curve=="nistp521") { type="ECDSA"; bits=521 }
+    printf "%s\t%s\n", bits, type; exit }' <<<"${1:-}"
+}
+
+function pqy_git_signing_rows() {
+  # pqy_git_signing_rows <gpg.format> <user.signingkey> <gpg --with-colons output, for openpgp>
+  local format="${1:-openpgp}" key="$2" colons="$3"
+  local section="Git"
+  local fix384="consider signing with a key that is not a 256-bit curve: \`ssh-keygen -t ecdsa -b 384 -f ~/.ssh/id_git_signing\`, then \`git config --global user.signingkey ~/.ssh/id_git_signing.pub\`; signatures stay in the history for years, which is what forge-later attacks target"
+  local info="" bits type verdict flag finding fix srcs
+  case "$format" in
+  ssh)
+    if [[ -z "$key" ]]; then
+      pqy_row amber "$section" "commit signing (ssh)" "\`gpg.format=ssh\` without \`user.signingkey\`: git uses \`gpg.ssh.defaultKeyCommand\` (e.g. the first key of \`ssh-add -L\`), so pqy cannot tell which key signs" "\`git config --global user.signingkey ~/.ssh/<key>.pub\`" "nsa-pp-26-4956,git-234"
+      return 0
+    fi
+    if [[ "$key" == key::* ]]; then
+      info=$(pqy_ssh_key_info <(printf '%s\n' "${key#key::}"))
+    else
+      key="${key/#\~/$HOME}"
+      [[ "$key" != *.pub && -f "$key.pub" ]] && key="$key.pub"
+      [[ -f "$key" ]] && info=$(pqy_ssh_key_info "$key")
+    fi
+    ;;
+  openpgp)
+    [[ -z "$key" && -z "$colons" ]] && {
+      pqy_row green "$section" "commit signing" "no \`user.signingkey\` configured: no commit or tag signatures for pqy to check" "" "nsa-pp-26-4956"
+      return 0
+    }
+    info=$(pqy_gpg_key_info "$colons")
+    ;;
+  *)
+    pqy_row amber "$section" "commit signing ($format)" "\`gpg.format=$format\` (X.509 / gpgsm): the signing key is not checked by pqy" "" "nsa-pp-26-4956"
+    return 0
+    ;;
+  esac
+  if [[ -z "$info" ]]; then
+    pqy_row amber "$section" "commit signing ($format)" "signing key [$key] not found, so its algorithm is unknown" "" "nsa-pp-26-4956"
+    return 0
+  fi
+  bits=$(cut -f1 <<<"$info")
+  type=$(cut -f2 <<<"$info")
+  if [[ "$type" == "DSA" && "$format" == "openpgp" ]]; then
+    pqy_row red "$section" "commit signing key ($format $type $bits)" "DSA: deprecated, and NIST disallows it for new signatures" "make a new signing key, e.g. \`gpg --quick-gen-key '<you>' rsa4096 sign\`" "nist-ir-8547,nsa-pp-26-4956"
+    return 0
+  fi
+  verdict=$(pqy_ssh_key_verdict "$bits" "$type")
+  IFS="$PQY_FS" read -r flag finding fix srcs <<<"$verdict"
+  [[ "$flag" == "amber" && "$type" =~ ^(ED25519|ECDSA) ]] && fix="keep it for now, but $fix384"
+  [[ "$flag" != "green" && "$format" == "openpgp" && "$type" == "RSA" ]] && fix="\`gpg --quick-gen-key '<you>' rsa4096 sign\`, then update \`user.signingkey\`"
+  [[ "$format" == "ssh" ]] && srcs="$srcs,git-234"
+  pqy_row "$flag" "$section" "commit signing key ($format $type $bits)" "$finding" "$fix" "$srcs"
+}
+
+# shellcheck disable=SC2120 # arguments are only passed by the tests
+function audit_git() {
+  # audit_git [object-format|"" (not a repo)] [git version string] [gpg.format] [user.signingkey] [gpg colons]
+  # with no arguments, read everything from git (cwd repo + global/local config); read-only
+  local objfmt vstring format key colons
+  if (($# == 0)); then
+    command -v git >/dev/null 2>&1 || return 0
+    vstring=$(git --version 2>/dev/null | head -1)
+    objfmt=$(git rev-parse --show-object-format 2>/dev/null)
+    format=$(git config --get gpg.format 2>/dev/null)
+    key=$(git config --get user.signingkey 2>/dev/null)
+    colons=""
+    if [[ "${format:-openpgp}" == "openpgp" && -n "$key" ]] && command -v gpg >/dev/null 2>&1; then
+      colons=$(gpg --batch --list-keys --with-colons "$key" 2>/dev/null)
+    fi
+  else
+    objfmt="${1:-}" vstring="${2:-}" format="${3:-}" key="${4:-}" colons="${5:-}"
+  fi
+  if [[ -n "$vstring" ]]; then
+    pqy_git_version_verdict "$vstring"
+    pqy_git_security_verdict "$vstring"
+  fi
+  if [[ -n "$objfmt" ]]; then
+    local label
+    label=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
+    pqy_git_objfmt_verdict "$objfmt" "repo $label"
+  fi
+  pqy_git_signing_rows "${format:-openpgp}" "$key" "$colons"
+}
+
 ## ---------- report ----------
 
 function pqy_md_escape() {
@@ -766,6 +935,7 @@ function pqy_section_emoji() {
   "nginx" | "apache") echo "🌐" ;;
   "Let's Encrypt / certbot") echo "📜" ;;
   TLS*) echo "🔒" ;;
+  "Git") echo "🌿" ;;
   *) echo "🔎" ;;
   esac
 }

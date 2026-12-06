@@ -212,6 +212,63 @@ test_certbot_lineages() {
   assert_equals green "$(flag_of '^p384.example' <<<"$out")"
 }
 
+## ---------- git ----------
+
+# gpg --list-keys --with-colons samples (fields: 3 bits, 4 algo, 12 capabilities, 17 curve)
+GPG_ED25519='pub:u:255:22:AAAA1111:1700000000:::u:::cC:::::ed25519:::0:
+sub:u:255:22:BBBB2222:1700000000::::::s:::::ed25519::
+sub:u:255:18:CCCC3333:1700000000::::::e:::::cv25519::'
+GPG_RSA4096='pub:u:4096:1:DDDD4444:1700000000:::u:::scESC::::::::0:'
+GPG_RSA2048='pub:u:2048:1:EEEE5555:1700000000:::u:::scESC::::::::0:'
+GPG_P384='pub:u:384:19:FFFF6666:1700000000:::u:::scSC:::::nistp384:::0:'
+GPG_DSA='pub:u:1024:17:99997777:1700000000:::u:::scSC::::::::0:'
+
+test_git_object_format() {
+  assert_equals amber "$(audit_git sha1 "" openpgp "" "" | flag_of '^object format')"
+  assert_equals green "$(audit_git sha256 "" openpgp "" "" | flag_of '^object format')"
+  assert_equals "" "$(audit_git "" "" openpgp "" "" | flag_of '^object format')" "no row outside a repo"
+}
+
+test_git_version() {
+  assert_equals green "$(audit_git "" "git version 2.55.0" openpgp "" "" | flag_of '^git version')"
+  assert_equals green "$(audit_git "" "git version 2.39.5 (Apple Git-154)" openpgp "" "" | flag_of '^git version')"
+  assert_equals amber "$(audit_git "" "git version 2.25.1" openpgp "" "" | flag_of '^git version')"
+}
+
+test_git_ssh_signing_keys() {
+  local k="$FIX/ssh_mixed"
+  assert_equals amber "$(audit_git "" "" ssh "$k/id_ed25519.pub" "" | flag_of 'signing key [(]ssh ED25519')"
+  assert_equals amber "$(audit_git "" "" ssh "$k/id_ecdsa256" "" | flag_of 'signing key [(]ssh ECDSA 256')" "private key path -> .pub"
+  assert_equals green "$(audit_git "" "" ssh "$k/id_ecdsa384.pub" "" | flag_of 'signing key [(]ssh ECDSA 384')"
+  assert_equals green "$(audit_git "" "" ssh "key::$(cat "$k/id_rsa3072.pub")" "" | flag_of 'signing key [(]ssh RSA 3072')" "literal key::"
+  assert_equals amber "$(audit_git "" "" ssh "$k/missing.pub" "" | flag_of '^commit signing')"
+  assert_equals amber "$(audit_git "" "" ssh "" "" | flag_of '^commit signing')"
+  # same finding wording as the SSH key checks
+  local want
+  want=$(pqy_ssh_key_verdict 256 ED25519 | cut -d"$PQY_FS" -f2)
+  assert_equals "$want" "$(audit_git "" "" ssh "$k/id_ed25519.pub" "" | cut -d"$PQY_FS" -f4)"
+}
+
+test_git_gpg_signing_keys() {
+  assert_equals amber "$(audit_git "" "" openpgp X "$GPG_ED25519" | flag_of 'openpgp ED25519 256')" "signing subkey is used"
+  assert_equals green "$(audit_git "" "" openpgp X "$GPG_RSA4096" | flag_of 'openpgp RSA 4096')"
+  assert_equals amber "$(audit_git "" "" openpgp X "$GPG_RSA2048" | flag_of 'openpgp RSA 2048')"
+  assert_equals green "$(audit_git "" "" openpgp X "$GPG_P384" | flag_of 'openpgp ECDSA 384')"
+  assert_equals red "$(audit_git "" "" openpgp X "$GPG_DSA" | flag_of 'openpgp DSA')"
+  assert_equals green "$(audit_git "" "" openpgp "" "" | flag_of '^commit signing$')" "no signing configured"
+  assert_equals amber "$(audit_git "" "" x509 X "" | flag_of '^commit signing')"
+}
+
+test_git_security_fixes() {
+  local v
+  for v in 2.56.1 2.57.0 2.55.1 2.54.1 2.53.2 2.52.1 2.51.3 2.50.2; do
+    assert_equals green "$(pqy_git_security_verdict "git version $v" | cut -d"$PQY_FS" -f1)" "$v is patched"
+  done
+  for v in 2.56.0 2.55.0 2.54.0 2.51.2 2.50.1 2.49.9 2.39.5; do
+    assert_equals red "$(pqy_git_security_verdict "git version $v" | cut -d"$PQY_FS" -f1)" "$v is not patched"
+  done
+}
+
 ## ---------- sources & report ----------
 
 test_every_source_id_used_exists() {
@@ -219,7 +276,7 @@ test_every_source_id_used_exists() {
   local known id
   known=$(cut -f1 ../sources.tsv | tail -n +2)
   for id in $(grep -oE '"[a-z0-9-]+(,[a-z0-9-]+)*"' ../pqy.sh | tr -d '"' | tr ',' '\n' | sort -u); do
-    [[ "$id" =~ ^(nsa|cso|valsorda|bitsight|chrome|ctlogs|bleeping|ai|le|openssh|openssl|nist|pq|cisa|gizmodo)- ]] || continue
+    [[ "$id" =~ ^(nsa|cso|valsorda|bitsight|chrome|ctlogs|bleeping|ai|le|openssh|openssl|nist|pq|cisa|gizmodo|git|github)- ]] || continue
     grep -qx "$id" <<<"$known" || fail "source id [$id] used in pqy.sh but missing in sources.tsv"
   done
   # _cite calls with bare ids
@@ -263,6 +320,12 @@ test_every_row_cites_a_2026_source() {
     audit_certbot "$FIX/renewal"
     pqy_openssl_verdict x "OpenSSL 1.1.1w"
     pqy_openssl_verdict x "LibreSSL 3.3.6"
+    audit_git sha1 "git version 2.29.0" openpgp "" ""
+    audit_git sha256 "git version 2.55.0" ssh "$FIX/ssh_mixed/id_ed25519" ""
+    audit_git "" "" ssh "" ""
+    audit_git "" "" x509 "ABC" ""
+    audit_git "" "" openpgp "ABCDEF" "$GPG_RSA2048"
+    audit_git "" "" openpgp "ABCDEF" "$GPG_DSA"
     pqy_row amber s "dsa" "$(pqy_ssh_key_verdict 1024 DSA | cut -d"$PQY_FS" -f2)" "" "$(pqy_ssh_key_verdict 1024 DSA | cut -d"$PQY_FS" -f4)"
   )
   local n=0 flag sec item _finding _fix srcs id ok

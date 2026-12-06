@@ -27,6 +27,7 @@ news concerns symmetric crypto.
 | SHA-256 | hash | everywhere | fine for general use | 🟢 |
 | SHA-3 / SHAKE | hash / XOF | ML-KEM, ML-DSA, SLH-DSA internals | fine | 🟢 |
 | SHA-1 | hash | legacy `ssh-rsa` signatures | collisions practical; disabled by default since OpenSSH 8.8 [SSH88]; disallowed in FIPS modules after 2030 [IR8547] | 🔴 |
+| SHA-1 (hardened, collision-detecting) | object hash | git repositories (default object format) | a classical problem, not a quantum one: Git uses hardened SHA-1 since 2.13 [GITHASH]; SHA-256 repos need Git 2.30+, are in public preview on GitHub since 2026-12-03 [GHSHA256], and become the default in Git 3.0 [GIT3]. An existing repo cannot be converted | 🟡 |
 | MD5 | hash | legacy | broken | 🔴 |
 | HMAC-SHA-256/384/512 | MAC | TLS, SSH | fine | 🟢 |
 
@@ -131,6 +132,10 @@ exchange. For signatures, the practical hedge is a non-256-bit-curve fallback: R
 - **[HQC]** NIST, "NIST Selects HQC as Fifth Algorithm for Post-Quantum Encryption", 2025-03-11, <https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption>
 - **[SP800208]** NIST SP 800-208, Recommendation for Stateful Hash-Based Signature Schemes, 2020-10, <https://csrc.nist.gov/pubs/sp/800/208/final>
 - **[RIDDLE]** Koblitz & Menezes, "A Riddle Wrapped in an Enigma", IACR ePrint 2015/1018, 2015-10-21, <https://eprint.iacr.org/2015/1018>
+- **[GITHASH]** Git project, "hash-function-transition" (last updated in Git 2.55.0, 2026-06-29), <https://git-scm.com/docs/hash-function-transition>
+- **[GIT3]** Git project, "BreakingChanges" (last updated in Git 2.55.0, 2026-06-29), <https://git-scm.com/docs/BreakingChanges>
+- **[GIT234]** GitHub Blog (Taylor Blau), "Highlights from Git 2.34" (SSH commit and tag signing), 2021-11-15, <https://blog.github.com/open-source/git/highlights-from-git-2-34/>
+- **[GHSHA256]** GitHub Changelog, "SHA-256 Git repositories are now in public preview", 2026-12-03, <https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/>
 - **[IR8547]** NIST IR 8547 (final), "Transition to Post-Quantum Cryptography Standards", 2026-10-27 (draft 2024-11-12), <https://csrc.nist.gov/pubs/ir/8547/final>
 
 _All URLs and dates were checked on 2026-12-06. The NSA advisory and NIST IR 8547 were read in full._

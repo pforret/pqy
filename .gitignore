@@ -1,8 +1,9 @@
-log
-.tmp
 *.tmp
 .env
-.idea
-vendor
+.tmp
+/.idea
+/docs/todo/.current
+/log
+/tests/bash_unit
+/vendor
 pqy-*.md
-tests/bash_unit
