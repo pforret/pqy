@@ -1,6 +1,9 @@
 ![bash_unit CI](https://github.com/pforret/pqy/actions/workflows/bash_unit.yml/badge.svg)
 ![Shellcheck CI](https://github.com/pforret/pqy/actions/workflows/shellcheck.yml/badge.svg)
-![version](https://img.shields.io/badge/version-0.0.2-blue)
+![GitHub commit activity](https://img.shields.io/github/commit-activity/m/pforret/pqy)
+![GitHub top language](https://img.shields.io/github/languages/top/pforret/pqy)
+![GitHub Tag](https://img.shields.io/github/v/tag/pforret/pqy)
+
 ![](assets/unsplash.quantum.jpg)
 
 # pqy: PostQuantumYourself
