@@ -271,6 +271,12 @@ test_git_security_fixes() {
 
 ## ---------- sources & report ----------
 
+test_sources_file_local_and_explicit() {
+  # no network here: a readable file is used as is, a missing explicit -S path is an error (exit 1)
+  assert_equals "../sources.tsv" "$(pqy_sources_file ../sources.tsv)"
+  assert_status_code 1 "pqy_sources_file '$FIX/not_there.tsv'"
+}
+
 test_every_source_id_used_exists() {
   # every quoted source-id list in pqy.sh ("id1,id2") must resolve in sources.tsv
   local known id

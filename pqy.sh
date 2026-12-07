@@ -168,6 +168,7 @@ function Script:main() {
 
 PQY_CHROME_CUTOFF="2027-03-15"
 PQY_FS=$'\x1f'
+PQY_SOURCES_URL="https://raw.githubusercontent.com/pforret/pqy/main/sources.tsv"
 
 function pqy_run() {
   local sections=("$@")
@@ -214,12 +215,62 @@ function pqy_run() {
   done
   report="${output:-}"
   [[ -z "$report" ]] && report="pqy-$(hostname -s 2>/dev/null || hostname)-$(date +%Y%m%d).md"
-  pqy_write_report "$rows" "$report" "${sources:-$script_install_folder/sources.tsv}"
+  local srcfile
+  local rc=0
+  srcfile=$(pqy_sources_file "${sources:-$script_install_folder/sources.tsv}") || rc=$?
+  ((rc == 2)) && IO:die "sources.tsv not found next to the script and not downloaded: answer y, run with -f to download it, or pass -S <sources.tsv>"
+  ((rc != 0)) && IO:die "sources file [${sources:-$script_install_folder/sources.tsv}] not found (download from $PQY_SOURCES_URL failed or was not tried)"
+  pqy_write_report "$rows" "$report" "$srcfile"
   local n_green n_amber n_red
   n_green=$(awk -F"$PQY_FS" '$1=="green"' "$rows" | wc -l | tr -d ' ')
   n_amber=$(awk -F"$PQY_FS" '$1=="amber"' "$rows" | wc -l | tr -d ' ')
   n_red=$(awk -F"$PQY_FS" '$1=="red"' "$rows" | wc -l | tr -d ' ')
   IO:success "$n_green 🟢 / $n_amber 🟡 / $n_red 🔴 → $report"
+}
+
+function pqy_sources_file() {
+  # pqy_sources_file <path> -> print the path of a readable sources.tsv
+  # Only the default path (next to the script) falls back to a download, e.g. after «curl ... | bash»,
+  # and only after the user says yes (or -f); an explicit -S path that does not exist is an error.
+  # The copy is cached for a day in $TMP_DIR. Exit 1 = not found / download failed, 2 = not confirmed.
+  local file="$1"
+  if [[ -r "$file" ]]; then
+    echo "$file"
+    return 0
+  fi
+  [[ "$file" == "$script_install_folder/sources.tsv" ]] || return 1
+  local cache="${TMP_DIR:-/tmp/pqy}/sources.tsv"
+  if [[ -r "$cache" ]] && [[ -n "$(find "$cache" -mtime -1 2>/dev/null)" ]]; then
+    IO:alert "sources.tsv not found next to the script: using the copy downloaded earlier ($cache)"
+    echo "$cache"
+    return 0
+  fi
+  # downloading is the one network call nobody named on the command line: ask first (-f = yes).
+  # Read the answer from the terminal, because after «curl ... | bash» stdin is the script itself.
+  if ((FORCE == 0)); then
+    Os:has_tty || return 2
+    local answer=""
+    read -r -p "sources.tsv (the citations) is not next to the script. Download it from $PQY_SOURCES_URL? [y/N] " -n 1 answer </dev/tty
+    echo " " >&2
+    [[ "$answer" =~ ^[Yy]$ ]] || return 2
+  fi
+  mkdir -p "$(dirname "$cache")" 2>/dev/null || return 1
+  local tmp="$cache.part"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --max-time 20 -o "$tmp" "$PQY_SOURCES_URL" 2>/dev/null || return 1
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 20 -O "$tmp" "$PQY_SOURCES_URL" 2>/dev/null || return 1
+  else
+    return 1
+  fi
+  # accept only a file that looks like our table
+  if [[ "$(head -1 "$tmp")" != $'id\tpublished\tchecked\tpublisher\ttitle\turl' ]]; then
+    rm -f "$tmp"
+    return 1
+  fi
+  mv "$tmp" "$cache"
+  IO:alert "sources.tsv not found next to the script: downloaded it from $PQY_SOURCES_URL"
+  echo "$cache"
 }
 
 function pqy_split_list() {

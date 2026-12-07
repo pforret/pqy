@@ -41,6 +41,19 @@ Algorithm background is in [`docs/pki/algorithms.md`](docs/pki/algorithms.md).
 
 ## Installation
 
+### One-liner (no install)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pforret/pqy/main/pqy.sh | bash -s -- audit
+```
+
+This runs the script without installing anything; the report lands in the current folder. pqy needs
+its citation table `sources.tsv`: when that file is not next to the script, pqy asks whether to
+download it from the pqy repo (into `/tmp/pqy`, reused for a day). Answer `y`, or add `-f` to skip
+the question (`bash -s -- -f audit`); without a terminal and without `-f` it stops. As with any
+`curl | bash`, read [`pqy.sh`](pqy.sh) first if you do not trust the source. On macOS, `bash` must
+be bash 4 or newer (`brew install bash`).
+
 ### With [basher](https://github.com/basherpm/basher) (recommended)
 
 ```bash
@@ -214,7 +227,7 @@ Not checked by pqy yet, so check these by hand on a backend server:
 - **Read-only.** pqy never changes keys or configs and never calls sudo. Fixes are copy-paste
   suggestions. A check that needs root becomes a 🟡 "run with sudo for details" row.
 - **Local by default.** It only uses the network for the domains (`-d`) and SSH hosts (`-s`) you
-  name. SSH probes turn off every authentication method and never write to `known_hosts`, so
+  name, and to download `sources.tsv` when it is missing, after you confirm. SSH probes turn off every authentication method and never write to `known_hosts`, so
   no key or password is ever offered.
 - **Every claim is dated.** Citations live in [`sources.tsv`](sources.tsv). The report shows the
   publication date next to every citation. It warns when the sources were last checked more than
