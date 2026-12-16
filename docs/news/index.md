@@ -15,6 +15,7 @@ Summaries with short quotes, not full copies. Follow the link for each article. 
 | 2026-12-04 | BitSight | [BitSight: No Fire Yet (as of This Writing), but Plenty of Smoke Around NIST's P-256 Elliptic Curve](2026-12-04.bitsight-p256-smoke.md) |
 | 2026-12-04 | BleepingComputer | [BleepingComputer: Google Chrome to block ECDSA P-256 CA certs amid cryptography warnings](2026-12-04.bleepingcomputer-chrome-p256.md) |
 | 2026-12-06 | PostQuantum.com | [PostQuantum.com: Anthropic and OpenAI Disclose Cryptographic Weaknesses](2026-12-06.ai-labs-joint-statement.md) |
+| 2026-12-16 | Kaiyi Zhang (preprint, unverified) | [Preprint: Elliptic Curve Discrete Logarithms in L[1/2] Time](2026-12-16.ec-dlog-l-half-preprint.md) |
 | 2026-12 | ctlogs.dev | [ctlogs.dev: Chrome will stop trusting P-256 CAs: 64 CAs signed 27.5% of November's certificates](2026-12.ctlogs-p256-cas.md) |
 
 ## Timeline
@@ -25,5 +26,6 @@ Summaries with short quotes, not full copies. Follow the link for each article. 
 - 2026-12-02 (evening, ET): Cloudflare CEO Matthew Prince on X: "Assume anything that uses RSA or Elliptic Curve cryptography" (unconfirmed, no key size or curve named)
 - 2026-12-03: Chrome announces it will distrust P-256 CA keys from 2027-03-15
 - 2026-12-05: Anthropic/OpenAI joint statement
+- 2026-12-16: a self-published, primarily AI-generated preprint (Kaiyi Zhang, Tsinghua) claims a deterministic $L_q[1/2,\sqrt{12}]$ algorithm for the elliptic-curve discrete logarithm problem — subexponential, not polynomial; unverified, no implementation, no curve broken. pqy's flags do not rest on it
 - 2027-01-01: CNSA 2.0 required for new national-security-system acquisitions
 - 2027-03-15: Chrome cutoff for P-256 CA keys

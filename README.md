@@ -34,10 +34,13 @@ In one week, three things happened:
 | 2026-12-02 | The **NSA** (advisory PP-26-4956) told national security systems to speed up the move to post-quantum cryptography and to inventory every elliptic curve except P-384/P-521. That list includes P-256 and Curve25519 (Ed25519/X25519). |
 | 2026-12-03 | **Google Chrome** announced it will stop trusting CA keys that use ECDSA P-256, starting **2027-03-15**. About a quarter of November's certificates were signed by such CAs. |
 | 2026-12-05 | **Anthropic and OpenAI** said their unreleased models found weaknesses in "some of the cryptography that protects the internet", without naming an algorithm. |
+| 2026-12-16 | A self-published, primarily AI-generated **preprint** (Kaiyi Zhang, Tsinghua) claimed a deterministic *subexponential* `L[1/2]` algorithm for the elliptic-curve discrete logarithm problem, and drew a "so it begins" reaction from Scott Aaronson. Unverified — and its own constant makes it **slower than Pollard rho for every deployed curve** ([the arithmetic](docs/pki/ecdlp-l-half-impact.md)). pqy cites it as a watch item and changes no flag. |
 
-No public break of P-256 or Curve25519 has been shown. pqy separates "on a list" (🟡) from
+No public break of P-256 or Curve25519 has been shown, and no peer-reviewed attack has been published. pqy separates "on a list" (🟡) from
 "broken now or by a hard deadline" (🔴). Summaries and links are in [`docs/news/`](docs/news/index.md).
-Algorithm background is in [`docs/pki/algorithms.md`](docs/pki/algorithms.md).
+Algorithm background is in [`docs/pki/algorithms.md`](docs/pki/algorithms.md). The December 2026 L[1/2]
+ECDLP preprint gets its own page — scope, and why its own numbers are not an attack on deployed curves — in
+[`docs/pki/ecdlp-l-half-impact.md`](docs/pki/ecdlp-l-half-impact.md).
 
 ## Installation
 

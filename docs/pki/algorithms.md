@@ -1,4 +1,4 @@
-# Cryptographic algorithms: post-quantum status (as of 2026-12-06)
+# Cryptographic algorithms: post-quantum status (as of 2026-12-16)
 
 This is a reference list of the symmetric and asymmetric algorithms used in PKI, TLS and SSH. For
 each one it gives the status after the December 2026 news (see [../news/index.md](../news/index.md)).
@@ -36,6 +36,14 @@ news concerns symmetric crypto.
 Every algorithm here is broken by a large quantum computer (Shor's algorithm). That is the
 "record now, decrypt later" risk. The December 2026 news adds a possible **classical** weakness in
 256-bit curves [NSA26][VALSORDA].
+
+**Watch item, not a verdict (2026-12-16):** a self-published preprint claims a deterministic
+$L_q[1/2,\sqrt{12}]$ algorithm for the elliptic-curve discrete logarithm problem on any curve over a
+finite field [ECDLP26]. That would be subexponential rather than polynomial, and the preprint reports no
+implementation and no concrete cost for a named curve. It is not peer-reviewed, is primarily AI-generated,
+and its authors state that no part of version 1 has been both checked and understood by a human. The
+verdicts in the tables below do **not** take it into account; see
+[../news/2026-12-16.ec-dlog-l-half-preprint.md](../news/2026-12-16.ec-dlog-l-half-preprint.md).
 
 | Algorithm | Used in | Status | pqy |
 |---|---|---|---|
@@ -121,6 +129,7 @@ exchange. For signatures, the practical hedge is a non-256-bit-curve fallback: R
 - **[CTLOGS]** ctlogs.dev, "Chrome will stop trusting P-256 CAs: 64 CAs signed 27.5% of November's certificates", 2026-12, <https://ctlogs.dev/blog/post-quantum-tls-certificates>
 - **[BITSIGHT]** BitSight, "No Fire Yet (as of This Writing), but Plenty of Smoke Around NIST's P-256 Elliptic Curve", 2026-12-04, <https://www.bitsight.com/blog/is-nist-p-256-elliptic-curve-broken>
 - **[AILABS]** PostQuantum.com, "Anthropic and OpenAI Disclose Cryptographic Weaknesses", 2026-12-06, <https://postquantum.com/post-quantum/anthropic-openai-cryptography-weaknesses/>
+- **[ECDLP26]** Kaiyi Zhang (Tsinghua University), "Elliptic Curve Discrete Logarithms in L[1/2] Time", self-published preprint v1, 2026-12-16, <https://github.com/kzoacn/math/tree/main/preprints/Elliptic-Curve-Discrete-Logarithms-in-L-half-Time-December-16-2026>. Not peer-reviewed; primarily AI-generated; Theorem 1.2 has no end-to-end machine-checked proof.
 - **[LE]** Let's Encrypt, "Chains of Trust", last updated 2026-11-11, <https://letsencrypt.org/certificates/>
 - **[SSH10]** OpenSSH 10.0 release notes, 2025-04-09, <https://www.openssh.org/txt/release-10.0>
 - **[SSH88]** OpenSSH 8.8 release notes, 2021-09-26, <https://www.openssh.org/txt/release-8.8>
