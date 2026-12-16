@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sshd, OpenSSL, nginx, apache, certbot, TLS domains (`-d`) and SSH hosts (`-s`)
 - markdown report with 🟢/🟡/🔴 flags, fixes and dated footnote citations from `sources.tsv`
 - bash_unit tests with generated keys, certificate chains and configs
+- citation `ecdlp-lhalf-2026`: the 2026-12-16 L[1/2] elliptic-curve discrete logarithm preprint, cited in the
+  report background as an explicitly unverified watch item (it changes no 🟢/🟡/🔴 flag)
 
 ## [0.0.1] - 2026-12-06
 ### Added
